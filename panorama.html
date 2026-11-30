@@ -21,13 +21,7 @@
   .lg-line { width: 22px; height: 0; border-top: 2px solid #cbd5e1; }
   .lg-line.dashed { border-top-style: dashed; }
   .lg-line.loop { border-top: 2px dashed #7c3aed; }
-  .zoom-group { display: inline-flex; gap: 2px; background: #f1f3f5; border-radius: 7px; padding: 3px; }
-  .zoom-group button {
-    border: none; background: transparent; padding: 4px 9px;
-    border-radius: 5px; font-size: 11px; font-weight: 600;
-    color: var(--text-secondary); cursor: pointer;
-  }
-  .zoom-group button.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .lg-line.input { border-top: 2px solid #2563eb; }
 </style>
 </head>
 <body data-page="panorama">
@@ -59,33 +53,29 @@
 
     <!-- 顶栏：标题 + 过程组指示 + 控制 -->
     <div class="flow-topbar">
-      <div class="flow-title">跟着走完一个项目<small>30 步 · 点击节点查看输入输出</small></div>
+      <div class="flow-title">跟着走完一个项目<small>点击子过程方框查看输入来源 · 按住左键拖动画布 · 底部滑条缩放</small></div>
       <div class="pg-indicator" id="pgIndicator"></div>
       <div class="flow-legend">
         <span class="lg-item"><span class="lg-line"></span>必须等待前置</span>
         <span class="lg-item"><span class="lg-line dashed"></span>可并行分支</span>
         <span class="lg-item"><span class="lg-line loop"></span>变更回环</span>
-        <span class="lg-item"><span class="lg-dot"></span>绿色 = 已解锁可执行</span>
+        <span class="lg-item"><span class="lg-line input"></span>选中后的输入来源（连线标注输入文件）</span>
+        <span class="lg-item"><span class="lg-dot dimdot"></span>非相关子过程置灰</span>
       </div>
       <div class="flow-controls">
-        <span class="step-counter" id="stepCounter">已执行 0 / 30</span>
+        <span class="step-counter" id="stepCounter">第 0 / 30 步</span>
         <button id="btnReset" title="重置 (Home)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 4v4h4"/></svg>
           重置
         </button>
-        <button id="btnPrev" title="上一步（撤销）">
+        <button id="btnPrev" title="上一步">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
           上一步
         </button>
-        <button id="btnNext" class="primary" title="下一步（执行当前目标步骤）">
+        <button id="btnNext" class="primary" title="下一步（顺序执行并恢复正常显示）">
           下一步
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </button>
-        <div class="zoom-group">
-          <button data-zoom="fit" class="active">适应</button>
-          <button data-zoom="0.75">75%</button>
-          <button data-zoom="1">100%</button>
-        </div>
       </div>
     </div>
 
@@ -95,9 +85,19 @@
         <div class="log-left-title">步骤清单</div>
         <div class="log-left-list" id="flowLogList"></div>
       </aside>
-      <div class="flow-canvas-wrap" id="canvasWrap">
-        <div class="flow-canvas" id="flowCanvas">
-          <svg class="flow-edges" id="flowEdges"></svg>
+      <div class="flow-canvas-area">
+        <div class="flow-canvas-wrap" id="canvasWrap">
+          <div class="flow-canvas" id="flowCanvas">
+            <svg class="flow-edges" id="flowEdges"></svg>
+          </div>
+        </div>
+        <!-- 底部悬浮缩放条 -->
+        <div class="zoom-float" id="zoomFloat">
+          <button id="zoomOut" title="缩小">−</button>
+          <input type="range" id="zoomSlider" min="30" max="150" step="5" value="100" aria-label="缩放比例">
+          <button id="zoomIn" title="放大">+</button>
+          <span class="zoom-pct" id="zoomPct">100%</span>
+          <button id="zoomFit" title="适应宽度">适应</button>
         </div>
       </div>
       <aside class="flow-panel" id="flowPanel"></aside>

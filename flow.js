@@ -1,13 +1,15 @@
 /* ═══════════════════════════════════════════════════
-   全景图流程引擎：手动步进 + 输入门控执行台
-   - done: 已执行步骤索引（按执行顺序）
-   - target: 当前查看/待执行的目标步骤
-   - 可执行 = 所有前置步骤的产出已收集 → 变绿
+   全景图流程引擎：顺序步进 + 子过程输入溯源
+   - tour: 顺序执行指针（点"下一步"沿主线 1→30 推进，无门控）
+   - selected: 当前选中的子过程索引
+     · 选中时：高亮该子过程 + 其直接前置（输入来源），
+       前置连线上标注所需输入文件名，其余全部置灰
+     · 点"下一步"：恢复正常显示并执行下一步
    ═══════════════════════════════════════════════════ */
 
 const state = {
-  done: [],
-  target: 0,
+  tour: 0,
+  selected: null,
   scale: 1
 };
 
@@ -22,28 +24,6 @@ const DOMAIN_HEX_BG = {
   comm: '#fef9c3', risk: '#fee2e2', procurement: '#fef3c7', stakeholder: '#f1f5f9'
 };
 const PG_COLOR = { '启动': '#3b82f6', '规划': '#06b6d4', '执行': '#10b981', '监控': '#8b5cf6', '收尾': '#f59e0b' };
-
-/* ───────────────────────────────────────────────────
-   步骤可用性判定
-   ─────────────────────────────────────────────────── */
-function isDone(i) { return state.done.includes(i); }
-
-function missingDeps(i) {
-  return STEPS[i].deps.filter(d => !state.done.includes(stepIndex[d]));
-}
-
-function depsDone(i) { return missingDeps(i).length === 0; }
-
-function isAvailable(i) { return !isDone(i) && depsDone(i); }
-
-function firstAvailable() {
-  for (let i = 0; i < STEPS.length; i++) if (isAvailable(i)) return i;
-  return -1;
-}
-
-function availableList() {
-  return STEPS.map((s, i) => i).filter(isAvailable);
-}
 
 /* ───────────────────────────────────────────────────
    布局换算
@@ -109,9 +89,16 @@ function edgePath(a) {
 }
 
 /* ───────────────────────────────────────────────────
-   渲染：节点 + 边
+   渲染：节点 + 边（含隐藏的输入文件标签）
    ─────────────────────────────────────────────────── */
 const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+
+function nodeInnerHtml(s, i) {
+  return `
+    <div class="node-head"><span class="node-num">${i + 1}</span><span class="node-title">${s.title}</span></div>
+    <div class="node-domains">${domainChipsHtml(s)}</div>
+    <button class="node-info" data-info="${s.id}" aria-label="查看输入输出">${INFO_ICON}</button>`;
+}
 
 function renderCanvas() {
   const canvas = document.getElementById('flowCanvas');
@@ -149,10 +136,7 @@ function renderCanvas() {
     node.className = 'band-node';
     node.dataset.step = id;
     node.style.cssText = `position:absolute;left:${p.x - b.x}px;top:${p.y - b.y}px;width:${p.w}px;height:${p.h}px;`;
-    node.innerHTML = `
-      <div class="node-head"><span class="node-num">${STEPS.indexOf(s) + 1}</span><span class="node-title">${s.title}</span></div>
-      <div class="node-domains">${domainChipsHtml(s)}</div>
-      <button class="node-info" data-info="${id}" aria-label="查看输入输出">${INFO_ICON}</button>`;
+    node.innerHTML = nodeInnerHtml(s, STEPS.indexOf(s));
     band.appendChild(node);
   });
   canvas.appendChild(band);
@@ -168,11 +152,7 @@ function renderCanvas() {
     node.className = 'flow-node' + (s.parallel ? ' parallel' : '');
     node.dataset.step = s.id;
     node.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;--node-color:${color};`;
-    node.innerHTML = `
-      <div class="node-head"><span class="node-num" data-num="${i + 1}">${i + 1}</span><span class="node-title">${s.title}</span></div>
-      <div class="node-domains">${domainChipsHtml(s)}</div>
-      <span class="avail-dot"></span>
-      <button class="node-info" data-info="${s.id}" aria-label="查看输入输出">${INFO_ICON}</button>`;
+    node.innerHTML = nodeInnerHtml(s, i);
     nodesLayer.appendChild(node);
   });
   canvas.appendChild(nodesLayer);
@@ -195,8 +175,8 @@ function renderCanvas() {
       <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
         <path d="M0,0 L8,4 L0,8 Z" fill="#cbd5e1"/>
       </marker>
-      <marker id="arrow-active" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-        <path d="M0,0 L8,4 L0,8 Z" fill="#10b981"/>
+      <marker id="arrow-input" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 Z" fill="#2563eb"/>
       </marker>
       <marker id="arrow-loop" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
         <path d="M0,0 L8,4 L0,8 Z" fill="#7c3aed"/>
@@ -213,6 +193,17 @@ function renderCanvas() {
       path.dataset.to = s.id;
       path.style.setProperty('--edge-color', nodeColor(s));
       svg.appendChild(path);
+
+      // 输入文件标签：默认隐藏，选中目标子过程时显示
+      const label = document.createElementNS(svgNS, 'text');
+      label.setAttribute('x', (a.fx + a.tx) / 2);
+      label.setAttribute('y', (a.fy + a.ty) / 2 - 7);
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('class', 'edge-input-label');
+      label.dataset.from = d;
+      label.dataset.to = s.id;
+      label.textContent = (KEY_OUTPUTS[d] || []).join('、');
+      svg.appendChild(label);
     });
   });
 
@@ -244,13 +235,11 @@ function renderPgIndicator() {
 }
 
 function updatePgIndicator() {
-  const donePgs = new Set(state.done.map(i => STEPS[i].pg));
-  const targetPg = state.target >= 0 ? STEPS[state.target].pg : '';
+  const focus = state.selected !== null
+    ? STEPS[state.selected].pg
+    : (state.tour > 0 ? STEPS[state.tour - 1].pg : '');
   document.querySelectorAll('.pg-seg').forEach(seg => {
-    const pg = seg.dataset.pg;
-    seg.classList.toggle('active', pg === targetPg && !donePgs.has(pg));
-    seg.classList.toggle('done', donePgs.has(pg) && pg !== targetPg);
-    seg.classList.toggle('span', pg === '监控' && (targetPg === '执行' || donePgs.has('执行')) && !donePgs.has('监控'));
+    seg.classList.toggle('active', seg.dataset.pg === focus);
   });
 }
 
@@ -260,7 +249,7 @@ function updatePgIndicator() {
 function renderLogList() {
   const el = document.getElementById('flowLogList');
   el.innerHTML = STEPS.map((s, i) => `
-    <div class="log-item locked" data-step="${i}">
+    <div class="log-item" data-step="${i}">
       <span class="log-num">${i + 1}</span>
       <span class="log-main">
         <div class="log-title">${s.title}</div>
@@ -269,7 +258,7 @@ function renderLogList() {
       <span class="log-state"></span>
     </div>`).join('');
   el.querySelectorAll('.log-item').forEach(item => {
-    item.addEventListener('click', () => selectTarget(parseInt(item.dataset.step)));
+    item.addEventListener('click', () => selectStep(parseInt(item.dataset.step)));
   });
 }
 
@@ -279,94 +268,86 @@ function renderLogList() {
 function renderList() {
   const el = document.getElementById('flowList');
   el.innerHTML = STEPS.map((s, i) => `
-    <div class="flow-list-card locked" data-step="${i}">
+    <div class="flow-list-card" data-step="${i}">
       <div class="card-head"><span class="card-num">${i + 1}</span><span class="card-title">${s.title}</span></div>
       <div class="card-desc">${s.situation}</div>
     </div>`).join('');
   el.querySelectorAll('.flow-list-card').forEach(card => {
-    card.addEventListener('click', () => selectTarget(parseInt(card.dataset.step)));
+    card.addEventListener('click', () => selectStep(parseInt(card.dataset.step)));
   });
 }
 
 /* ───────────────────────────────────────────────────
-   右侧执行台
+   右侧详情面板
    ─────────────────────────────────────────────────── */
 function renderPanel() {
   const el = document.getElementById('flowPanel');
-  const allDone = state.done.length === STEPS.length;
 
-  if (allDone) {
+  if (state.tour >= STEPS.length && state.selected === null) {
     el.innerHTML = `
       <div class="panel-done">
         <div class="done-icon">✓</div>
-        <h3>项目走完，30 步全部执行完毕</h3>
-        <p>你已经经历了一次完整的项目生命周期：从章程签发到最终移交。回顾左侧清单，注意哪些步骤当时可以并行、哪些必须等待产出。</p>
+        <h3>30 步主线全部走完</h3>
+        <p>你已经过完一次完整的项目生命周期：从章程签发到最终移交。点击任意子过程方框，可查看它的输入来自哪些前置子过程的输出。</p>
         <button class="btn btn-secondary" id="btnRestart">重新开始</button>
       </div>`;
     document.getElementById('btnRestart').addEventListener('click', reset);
     return;
   }
 
-  const i = state.target;
+  const i = state.selected !== null ? state.selected : state.tour - 1;
+  if (i < 0) {
+    el.innerHTML = `
+      <div class="panel-intro">
+        <h3>怎么用这一页</h3>
+        <ul>
+          <li><b>点击任意子过程方框</b>：查看它的输入来自哪几个前置子过程的输出，相关连线上会标注所需输入文件名称，其余子过程置灰。</li>
+          <li><b>点击「下一步」</b>：沿主线顺序执行一个步骤，同时恢复正常显示。</li>
+          <li><b>方框右上角 ⓘ</b>：查看该步骤全部过程的完整输入输出（ITTO）。</li>
+        </ul>
+      </div>`;
+    return;
+  }
+
   const s = STEPS[i];
   const color = nodeColor(s);
-  const done = isDone(i);
-  const missing = missingDeps(i);
-  const ready = depsDone(i);
+  const isSel = state.selected === i;
 
-  // 输入收集清单（按前置步骤分组）
+  // 输入来源：按直接前置分组，标注所需输入文件
   const reqItems = s.deps.length ? s.deps.map(d => {
     const di = stepIndex[d];
-    const ok = state.done.includes(di);
-    return `<div class="req-item ${ok ? 'ok' : 'miss'}">
-      <span class="req-check">${ok ? '✓' : '○'}</span>
+    return `<div class="req-item src">
+      <span class="req-check">→</span>
       <div class="req-main">
         <div class="req-outs">${(KEY_OUTPUTS[d] || []).join('、')}</div>
         <div class="req-src">来自 第${di + 1}步 ${stepMap[d].title}</div>
       </div>
     </div>`;
-  }).join('') : '<div class="req-item ok"><span class="req-check">✓</span><div class="req-main"><div class="req-outs">无需前置 —— 项目起点</div></div></div>';
-
-  const missHint = missing.length
-    ? `<div class="miss-hint">还缺少 ${missing.length} 个前置的产出：${missing.map(d => `第${stepIndex[d] + 1}步「${stepMap[d].title}」`).join('、')}，需先执行它们。</div>`
-    : '';
-
-  // 并行提示：当前同时可执行的步骤
-  const avail = availableList();
-  const parallelNote = (s.parallel && avail.length > 1)
-    ? `<div class="parallel-note">并行分支：当前同时可执行的还有 ${avail.filter(x => x !== i).map(x => `第${x + 1}步「${STEPS[x].title}」`).join('、')}——它们互不等待。</div>`
-    : (avail.length > 1 ? `<div class="parallel-note">此刻有 ${avail.length} 个步骤已解锁，可任选执行顺序（实际项目中它们可同时进行）。</div>` : '');
+  }).join('') : '<div class="req-item src"><span class="req-check">○</span><div class="req-main"><div class="req-outs">无前置输入 —— 项目起点</div></div></div>';
 
   const outChips = (KEY_OUTPUTS[s.id] || []).map(o =>
-    `<span class="out-chip ${done ? 'got' : ''}">${o}</span>`).join('');
+    `<span class="out-chip">${o}</span>`).join('');
 
   const domainBadges = [...new Set(s.processes.map(pid => processMap[pid].domain))].map(did =>
     `<span class="badge" style="background:${DOMAIN_HEX_BG[did]};color:${DOMAIN_HEX[did]};">${domainMap[did].name}</span>`).join('');
 
   el.innerHTML = `
-    <div class="panel-step" style="color:${color};">第 ${i + 1} 步 / 共 ${STEPS.length} 步 · ${s.pg}过程组${s.parallel ? ' · 并行分支' : ''}${s.optional ? ' · 可裁剪' : ''}</div>
+    <div class="panel-step" style="color:${color};">${isSel ? '已选中 · 输入溯源' : '已执行'} · 第 ${i + 1} 步 / 共 ${STEPS.length} 步 · ${s.pg}过程组${s.parallel ? ' · 并行分支' : ''}${s.optional ? ' · 可裁剪' : ''}</div>
     <div class="panel-title">${s.title}</div>
     <div class="panel-meta">${domainBadges}</div>
     <div class="panel-situation">${s.situation}</div>
     <div class="panel-section">
-      <h4>需要收集的输入</h4>
+      <h4>输入来自哪些前置子过程</h4>
       <div class="req-list">${reqItems}</div>
-      ${missHint}
-      ${parallelNote}
     </div>
     <div class="panel-section">
-      <h4>执行后产出</h4>
+      <h4>本步产出（供后续子过程使用）</h4>
       <div class="panel-outputs">${outChips}</div>
     </div>
     <div class="panel-actions">
-      ${done
-        ? `<button class="btn btn-done" disabled>✓ 已执行</button>`
-        : `<button class="btn ${ready ? 'btn-ready' : 'btn-blocked'}" id="btnExec" ${ready ? '' : 'disabled'}>${ready ? '执行此步（下一步）' : '等待前置产出'}</button>`}
       <button class="btn btn-secondary" id="btnItto">查看完整输入输出</button>
     </div>`;
 
-  const execBtn = document.getElementById('btnExec');
-  if (execBtn) execBtn.addEventListener('click', execute);
   document.getElementById('btnItto').addEventListener('click', () => openModal(i));
 }
 
@@ -415,7 +396,7 @@ function openModal(i) {
   }).join('');
 
   const depsHtml = s.deps.length
-    ? '等待完成：' + s.deps.map(d => `<span class="dep-link" data-goto="${stepIndex[d]}">${stepIndex[d] + 1}. ${stepMap[d].title}</span>`).join('、')
+    ? '输入来自：' + s.deps.map(d => `<span class="dep-link" data-goto="${stepIndex[d]}">${stepIndex[d] + 1}. ${stepMap[d].title}</span>`).join('、')
     : '无前置 —— 这是项目起点';
 
   document.getElementById('modalBody').innerHTML = `
@@ -426,7 +407,7 @@ function openModal(i) {
     <div class="modal-deps">${depsHtml}</div>`;
 
   document.getElementById('modalBody').querySelectorAll('.dep-link').forEach(el => {
-    el.addEventListener('click', () => { closeModal(); selectTarget(parseInt(el.dataset.goto)); });
+    el.addEventListener('click', () => { closeModal(); selectStep(parseInt(el.dataset.goto)); });
   });
 
   document.getElementById('modalOverlay').classList.add('open');
@@ -439,61 +420,61 @@ function closeModal() {
 }
 
 /* ───────────────────────────────────────────────────
-   状态应用
+   状态应用：选中时进入"输入溯源"，否则全部正常显示
    ─────────────────────────────────────────────────── */
 function applyStates() {
-  const target = state.target;
+  const sel = state.selected;
+  const selStep = sel !== null ? STEPS[sel] : null;
+  const depIds = selStep ? new Set(selStep.deps) : null;
 
   document.querySelectorAll('.flow-node, .band-node').forEach(n => {
-    const i = stepIndex[n.dataset.step];
-    const done = isDone(i);
-    const avail = isAvailable(i);
-    n.classList.toggle('done', done);
-    n.classList.toggle('available', avail);
-    n.classList.toggle('locked', !done && !avail);
-    n.classList.toggle('target', i === target && !done);
-    const num = n.querySelector('.node-num');
-    if (num) { num.textContent = done ? '✓' : (num.dataset.num || (i + 1)); }
+    const id = n.dataset.step;
+    n.classList.remove('selected', 'dep', 'dim');
+    if (sel === null) return;
+    if (id === selStep.id) n.classList.add('selected');
+    else if (depIds.has(id)) n.classList.add('dep');
+    else n.classList.add('dim');
   });
 
   document.querySelectorAll('.flow-edge').forEach(e => {
     const from = e.dataset.from, to = e.dataset.to;
     if (!from || !to) return;
-    const ti = stepIndex[to];
-    const fi = stepIndex[from];
-    e.classList.toggle('done', isDone(ti) && isDone(fi));
-    e.classList.toggle('ready', ti === target && isDone(fi) && !isDone(ti));
-    e.classList.toggle('flowing', ti === target && isDone(fi) && !isDone(ti));
+    e.classList.remove('dim', 'input');
+    const lbl = svgLabelFor(from, to);
+    if (lbl) lbl.classList.remove('show');
+    if (sel === null) return;
+    if (to === selStep.id && depIds.has(from)) {
+      e.classList.add('input');
+      if (lbl) lbl.classList.add('show');
+    } else {
+      e.classList.add('dim');
+    }
   });
 
   updatePgIndicator();
 
   document.querySelectorAll('.log-item').forEach(item => {
     const i = parseInt(item.dataset.step);
-    const done = isDone(i);
-    const avail = isAvailable(i);
-    item.classList.toggle('done', done);
-    item.classList.toggle('available', avail);
-    item.classList.toggle('locked', !done && !avail);
-    item.classList.toggle('current', i === target && !done);
+    item.classList.toggle('current', i === sel);
+    item.classList.toggle('dim', sel !== null && i !== sel && !depIds.has(STEPS[i].id));
     const st = item.querySelector('.log-state');
-    if (st) st.textContent = done ? '✓' : (avail ? '可执行' : '');
+    if (st) st.textContent = sel !== null && depIds.has(STEPS[i].id) ? '输入来源' : '';
   });
 
   document.querySelectorAll('.flow-list-card').forEach(card => {
     const i = parseInt(card.dataset.step);
-    card.classList.toggle('done', isDone(i));
-    card.classList.toggle('available', isAvailable(i));
-    card.classList.toggle('locked', !isDone(i) && !isAvailable(i));
-    card.classList.toggle('active', i === target && !isDone(i));
+    card.classList.toggle('active', i === sel);
+    card.classList.toggle('dim', sel !== null && i !== sel && !depIds.has(STEPS[i].id));
   });
 
-  document.getElementById('stepCounter').textContent = `已执行 ${state.done.length} / ${STEPS.length}`;
-  document.getElementById('btnPrev').disabled = state.done.length === 0;
+  document.getElementById('stepCounter').textContent = `第 ${state.tour} / ${STEPS.length} 步`;
+  document.getElementById('btnPrev').disabled = state.tour === 0;
   const nextBtn = document.getElementById('btnNext');
-  const ready = !isDone(target) && depsDone(target);
-  nextBtn.disabled = !ready;
-  nextBtn.classList.toggle('ready', ready);
+  nextBtn.disabled = state.tour >= STEPS.length;
+}
+
+function svgLabelFor(from, to) {
+  return document.querySelector(`.edge-input-label[data-from="${from}"][data-to="${to}"]`);
 }
 
 function scrollFollow(i) {
@@ -515,80 +496,81 @@ function scrollFollow(i) {
 }
 
 /* ───────────────────────────────────────────────────
-   步进引擎（手动）
+   交互：选中子过程 / 顺序步进
    ─────────────────────────────────────────────────── */
-function selectTarget(i) {
-  state.target = Math.max(0, Math.min(STEPS.length - 1, i));
+function selectStep(i) {
+  state.selected = Math.max(0, Math.min(STEPS.length - 1, i));
   applyStates();
   renderPanel();
-  scrollFollow(state.target);
+  scrollFollow(state.selected);
 }
 
-function execute() {
-  const i = state.target;
-  if (isDone(i) || !depsDone(i)) return;
-  state.done.push(i);
-  const next = firstAvailable();
-  state.target = next >= 0 ? next : i;
-  applyStates();
-  renderPanel();
-  scrollFollow(next >= 0 ? next : i);
+function clearSelection() {
+  state.selected = null;
 }
 
-function undo() {
-  if (!state.done.length) return;
-  const last = state.done.pop();
-  state.target = last;
+function goNext() {
+  if (state.tour >= STEPS.length) return;
+  clearSelection();               // 恢复正常显示
+  const i = state.tour;
+  state.tour++;
   applyStates();
   renderPanel();
-  scrollFollow(last);
+  flashExecuted(STEPS[i].id);
+  scrollFollow(i);
+}
+
+function flashExecuted(stepId) {
+  const n = document.querySelector(`.flow-node[data-step="${stepId}"], .band-node[data-step="${stepId}"]`);
+  if (!n) return;
+  n.classList.add('executing');
+  setTimeout(() => n.classList.remove('executing'), 1300);
+}
+
+function goPrev() {
+  if (state.tour === 0) return;
+  state.tour--;
+  clearSelection();
+  applyStates();
+  renderPanel();
+  if (state.tour > 0) scrollFollow(state.tour - 1);
 }
 
 function reset() {
   closeModal();
-  state.done = [];
-  state.target = 0;
+  state.tour = 0;
+  state.selected = null;
   applyStates();
   renderPanel();
   document.getElementById('canvasWrap').scrollTo({ left: 0, top: 0, behavior: 'smooth' });
 }
 
 /* ───────────────────────────────────────────────────
-   依赖链高亮（hover）
+   缩放（底部悬浮滑条）
    ─────────────────────────────────────────────────── */
-function ancestorsOf(stepId) {
-  const set = new Set();
-  const queue = [stepId];
-  while (queue.length) {
-    const cur = queue.shift();
-    (stepMap[cur]?.deps || []).forEach(d => {
-      if (!set.has(d)) { set.add(d); queue.push(d); }
-    });
-  }
-  return set;
-}
+const ZOOM_MIN = 0.3, ZOOM_MAX = 1.5;
 
-function highlightChain(stepId, on) {
-  const chain = ancestorsOf(stepId);
-  chain.add(stepId);
-  document.querySelectorAll('.flow-node, .band-node').forEach(n => {
-    n.classList.toggle('chain', on && chain.has(n.dataset.step));
-  });
-  document.querySelectorAll('.flow-edge').forEach(e => {
-    const inChain = on && chain.has(e.dataset.from) && chain.has(e.dataset.to);
-    e.classList.toggle('chain', inChain);
-  });
-}
-
-/* ───────────────────────────────────────────────────
-   缩放
-   ─────────────────────────────────────────────────── */
 function setScale(s) {
-  state.scale = s;
+  s = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, s));
+  const wrap = document.getElementById('canvasWrap');
   const canvas = document.getElementById('flowCanvas');
+
+  // 保持视口中心对应的画布点不变
+  const cx = (wrap.scrollLeft + wrap.clientWidth / 2) / state.scale;
+  const cy = (wrap.scrollTop + wrap.clientHeight / 2) / state.scale;
+
+  state.scale = s;
   canvas.style.transform = `scale(${s})`;
   canvas.style.width = LAYOUT.canvasW * s + 'px';
   canvas.style.height = LAYOUT.canvasH * s + 'px';
+
+  requestAnimationFrame(() => {
+    wrap.scrollLeft = Math.max(0, cx * s - wrap.clientWidth / 2);
+    wrap.scrollTop = Math.max(0, cy * s - wrap.clientHeight / 2);
+  });
+
+  document.getElementById('zoomSlider').value = Math.round(s * 100);
+  document.getElementById('zoomPct').textContent = Math.round(s * 100) + '%';
 }
 
 function fitWidth() {
@@ -596,6 +578,51 @@ function fitWidth() {
   if (wrap.clientWidth < 100) return;
   const s = Math.min(1, (wrap.clientWidth - 24) / LAYOUT.canvasW);
   setScale(Math.round(s * 100) / 100);
+}
+
+/* ───────────────────────────────────────────────────
+   按住左键拖动画布
+   ─────────────────────────────────────────────────── */
+let drag = null;
+let dragMoved = false;
+
+function initCanvasDrag() {
+  const wrap = document.getElementById('canvasWrap');
+
+  wrap.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop };
+    dragMoved = false;
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!dragMoved && Math.hypot(dx, dy) > 4) {
+      dragMoved = true;
+      wrap.classList.add('dragging');
+    }
+    if (dragMoved) {
+      wrap.scrollLeft = drag.sl - dx;
+      wrap.scrollTop = drag.st - dy;
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!drag) return;
+    drag = null;
+    wrap.classList.remove('dragging');
+    if (dragMoved) setTimeout(() => { dragMoved = false; }, 0);
+  });
+
+  // 拖动结束时抑制节点点击（捕获阶段拦截）
+  wrap.addEventListener('click', e => {
+    if (dragMoved) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
 }
 
 /* ───────────────────────────────────────────────────
@@ -610,32 +637,39 @@ function initFlow() {
   renderPanel();
 
   document.querySelectorAll('.flow-node, .band-node').forEach(n => {
-    n.addEventListener('click', () => selectTarget(stepIndex[n.dataset.step]));
-    n.addEventListener('mouseenter', () => highlightChain(n.dataset.step, true));
-    n.addEventListener('mouseleave', () => highlightChain(n.dataset.step, false));
+    n.addEventListener('click', () => selectStep(stepIndex[n.dataset.step]));
   });
 
-  document.getElementById('btnNext').addEventListener('click', execute);
-  document.getElementById('btnPrev').addEventListener('click', undo);
+  document.getElementById('btnNext').addEventListener('click', goNext);
+  document.getElementById('btnPrev').addEventListener('click', goPrev);
   document.getElementById('btnReset').addEventListener('click', reset);
 
-  document.querySelectorAll('[data-zoom]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const z = btn.dataset.zoom;
-      document.querySelectorAll('[data-zoom]').forEach(b => b.classList.toggle('active', b === btn));
-      if (z === 'fit') fitWidth(); else setScale(parseFloat(z));
-    });
-  });
+  // 底部悬浮缩放条
+  document.getElementById('zoomSlider').addEventListener('input', e => setScale(e.target.value / 100));
+  document.getElementById('zoomIn').addEventListener('click', () => setScale(state.scale + 0.1));
+  document.getElementById('zoomOut').addEventListener('click', () => setScale(state.scale - 0.1));
+  document.getElementById('zoomFit').addEventListener('click', fitWidth);
+  initCanvasDrag();
 
   document.getElementById('modalClose').addEventListener('click', closeModal);
   document.getElementById('modalOverlay').addEventListener('click', closeModal);
 
   document.addEventListener('keydown', e => {
     if (['INPUT','SELECT','BUTTON','TEXTAREA'].includes(e.target.tagName)) return;
-    if (e.key === 'Escape') { closeModal(); return; }
-    if (e.code === 'Enter') { execute(); }
-    else if (e.code === 'ArrowRight') { const n = firstAvailable(); if (n >= 0) selectTarget(n); }
-    else if (e.code === 'ArrowLeft') { undo(); }
+    if (e.key === 'Escape') {
+      if (document.getElementById('stepModal').classList.contains('open')) { closeModal(); return; }
+      if (state.selected !== null) { clearSelection(); applyStates(); renderPanel(); }
+      return;
+    }
+    if (e.code === 'Enter') { goNext(); }
+    else if (e.code === 'ArrowRight') {
+      const from = state.selected !== null ? state.selected : -1;
+      if (from + 1 < STEPS.length) selectStep(from + 1);
+    }
+    else if (e.code === 'ArrowLeft') {
+      const from = state.selected !== null ? state.selected : STEPS.length;
+      if (from - 1 >= 0) selectStep(from - 1);
+    }
     else if (e.code === 'Home') { reset(); }
   });
 
