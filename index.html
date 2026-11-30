@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高项学习 · 首页</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* ── 首页专属 ── */
+  .hero {
+    background:
+      radial-gradient(1000px 400px at 85% -10%, rgba(139,92,246,0.10), transparent 60%),
+      radial-gradient(800px 360px at 10% 0%, rgba(59,130,246,0.10), transparent 60%),
+      var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 44px 40px;
+    margin-bottom: 28px;
+  }
+  .hero .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--primary);
+    background: var(--primary-bg);
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    margin-bottom: 12px;
+  }
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--c-integration), var(--primary));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero p { font-size: 15px; color: var(--text-secondary); max-width: 620px; line-height: 1.7; }
+  .hero-actions { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .stat {
+    background: #fafbfc;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .stat span { font-size: 12px; color: var(--text-secondary); }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    margin: 36px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+  /* 两大板块入口卡 */
+  .track-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .track-card { padding: 24px; display: flex; flex-direction: column; }
+  .track-card .track-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+  .track-card .track-icon svg { width: 22px; height: 22px; }
+  .track-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .track-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.65; flex: 1; }
+  .track-card .track-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--primary);
+  }
+  .track-card .track-link svg { width: 15px; height: 15px; transition: transform 0.15s; }
+  .track-card:hover .track-link svg { transform: translateX(3px); }
+  .track-tag {
+    align-self: flex-start;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 2px 8px;
+    border-radius: 99px;
+    margin-bottom: 12px;
+  }
+
+  /* 风格指南 */
+  .sg-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+  .sg-panel { padding: 20px; }
+  .sg-panel h4 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 14px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatch { width: 64px; }
+  .swatch i { display: block; height: 36px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.06); }
+  .swatch span { display: block; font-size: 10.5px; color: var(--text-secondary); margin-top: 4px; text-align: center; }
+  .type-sample { display: flex; flex-direction: column; gap: 10px; }
+  .type-sample .t1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .type-sample .t2 { font-size: 17px; font-weight: 700; }
+  .type-sample .t3 { font-size: 14px; color: var(--text); }
+  .type-sample .t4 { font-size: 12px; color: var(--text-secondary); }
+  .comp-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .comp-row:last-child { margin-bottom: 0; }
+
+  @media (max-width: 900px) {
+    .hero { padding: 28px 20px; }
+    .hero h1 { font-size: 26px; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .track-grid, .sg-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body data-page="home">
+
+<header class="app-topbar">
+  <a class="nav-brand" href="index.html">
+    <span class="brand-mark">高</span>
+    <strong>高项学习</strong>
+  </a>
+  <nav class="nav-menu">
+    <a href="index.html" data-nav="home" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      首页
+    </a>
+    <a href="panorama.html" data-nav="panorama" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      全景流程
+    </a>
+    <a href="knowledge.html" data-nav="knowledge" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+      知识点详解
+    </a>
+  </nav>
+  <span class="topbar-tag">十大领域 · 五大过程组 · 49 个过程</span>
+</header>
+
+<main class="app-content">
+  <div class="content-inner">
+
+    <!-- Hero -->
+    <section class="hero reveal">
+      <span class="eyebrow">信息系统项目管理师 · 知识体系</span>
+      <h1>先看清<em>全局地图</em>，<br>再深入每个知识点</h1>
+      <p>高项知识体系庞杂：十大管理领域、五大过程组、49 个管理过程。本站分两步帮你建立认知——先用流程动画从头到尾走完一个项目，看清"第一步做什么、谁等谁、哪些并行"，再逐个领域深入知识点详解。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="panorama.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+          进入全景流程
+        </a>
+        <a class="btn btn-secondary" href="knowledge.html">浏览知识点</a>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><b>10</b><span>知识领域</span></div>
+        <div class="stat"><b>5</b><span>过程组</span></div>
+        <div class="stat"><b>49</b><span>管理过程</span></div>
+        <div class="stat"><b>2</b><span>学习板块</span></div>
+      </div>
+    </section>
+
+    <!-- 两大板块 -->
+    <div class="section-title">两大学习板块</div>
+    <div class="track-grid">
+      <a class="card hoverable track-card reveal" href="panorama.html">
+        <span class="track-tag" style="background:var(--c-integration-bg);color:var(--c-integration);">板块一 · 全景认知</span>
+        <span class="track-icon" style="background:var(--c-integration-bg);color:var(--c-integration);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16c2-4 4-8 6-8s4 4 6 4"/></svg>
+        </span>
+        <h3>整合管理与十大管理 · 全景流程</h3>
+        <p>流程图 DAG + 分步播放动画：49 个过程组织成 30 步项目主线。点"播放"即可跟着走完一个项目——启动做什么、规划里谁必须先完成谁才能开始、执行阶段哪些并行、监控如何贯穿、变更何时回环。每步同步显示执行者、适用情境与核心产出。</p>
+        <span class="track-link">进入全景流程
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </span>
+      </a>
+      <a class="card hoverable track-card reveal" href="knowledge.html">
+        <span class="track-tag" style="background:var(--c-scope-bg);color:var(--c-scope);">板块二 · 知识详解</span>
+        <span class="track-icon" style="background:var(--c-scope-bg);color:var(--c-scope);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+        </span>
+        <h3>知识点详细介绍</h3>
+        <p>按十大知识领域组织的深度学习内容：每个过程输入工具输出（ITTO）、关键技术与工具、易混点对比、真题要点。当前为框架雏形，详细内容将在第二步讨论后逐步填充。</p>
+        <span class="track-link">进入知识详解
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </span>
+      </a>
+    </div>
+
+    <!-- 风格指南 -->
+    <div class="section-title">风格指南（雏形确认用）</div>
+    <div class="sg-grid">
+      <div class="card sg-panel reveal">
+        <h4>知识领域色板 · 全站统一</h4>
+        <div class="swatches">
+          <div class="swatch"><i style="background:var(--c-integration)"></i><span>整合</span></div>
+          <div class="swatch"><i style="background:var(--c-scope)"></i><span>范围</span></div>
+          <div class="swatch"><i style="background:var(--c-schedule)"></i><span>进度</span></div>
+          <div class="swatch"><i style="background:var(--c-cost)"></i><span>成本</span></div>
+          <div class="swatch"><i style="background:var(--c-quality)"></i><span>质量</span></div>
+          <div class="swatch"><i style="background:var(--c-resource)"></i><span>资源</span></div>
+          <div class="swatch"><i style="background:var(--c-comm)"></i><span>沟通</span></div>
+          <div class="swatch"><i style="background:var(--c-risk)"></i><span>风险</span></div>
+          <div class="swatch"><i style="background:var(--c-procurement)"></i><span>采购</span></div>
+          <div class="swatch"><i style="background:var(--c-stakeholder)"></i><span>干系人</span></div>
+        </div>
+        <h4 style="margin-top:20px;">基础色</h4>
+        <div class="swatches">
+          <div class="swatch"><i style="background:var(--primary)"></i><span>主色</span></div>
+          <div class="swatch"><i style="background:var(--bg)"></i><span>背景</span></div>
+          <div class="swatch"><i style="background:var(--surface);"></i><span>卡片</span></div>
+          <div class="swatch"><i style="background:var(--border)"></i><span>描边</span></div>
+          <div class="swatch"><i style="background:var(--text)"></i><span>正文</span></div>
+          <div class="swatch"><i style="background:var(--text-secondary)"></i><span>次要</span></div>
+        </div>
+      </div>
+      <div class="card sg-panel reveal">
+        <h4>字体层级</h4>
+        <div class="type-sample">
+          <span class="t1">页面主标题 26/34</span>
+          <span class="t2">区块标题 17</span>
+          <span class="t3">正文内容 14，清晰易读的行距与灰度层级。</span>
+          <span class="t4">辅助说明 12 · 标签 11</span>
+        </div>
+        <h4 style="margin-top:20px;">组件状态</h4>
+        <div class="comp-row">
+          <button class="btn btn-primary">主要按钮</button>
+          <button class="btn btn-secondary">次要按钮</button>
+        </div>
+        <div class="comp-row">
+          <span class="badge" style="background:var(--c-risk-bg);color:var(--c-risk);">风险领域</span>
+          <span class="badge" style="background:#f1f3f5;color:#4b5563;">监控过程组</span>
+          <span class="badge" style="background:var(--primary-bg);color:var(--primary);">进行中</span>
+        </div>
+        <div class="comp-row">
+          <div class="segmented">
+            <button class="active">播放</button>
+            <button>单步</button>
+            <button>重置</button>
+          </div>
+          <span class="badge" style="background:var(--c-schedule-bg);color:var(--c-schedule);">并行分支</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

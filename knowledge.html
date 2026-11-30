@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识点详解 · 高项学习</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* 知识点列表页专属 */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--primary-bg);
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #1e40af;
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+  .notice svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+
+  .area-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+  .area-card { padding: 20px; display: flex; flex-direction: column; }
+  .area-card .area-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .area-card .area-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .area-card h3 { font-size: 16px; font-weight: 700; }
+  .area-card .area-count { font-size: 11.5px; color: var(--text-secondary); }
+  .area-card .area-desc {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .area-procs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 14px;
+  }
+  .area-proc-chip {
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #fafbfc;
+    color: var(--text);
+  }
+  .area-card .area-link {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .area-card .area-link svg { width: 14px; height: 14px; transition: transform 0.15s; }
+  .area-card:hover .area-link svg { transform: translateX(3px); }
+</style>
+</head>
+<body data-page="knowledge">
+
+<header class="app-topbar">
+  <a class="nav-brand" href="index.html">
+    <span class="brand-mark">高</span>
+    <strong>高项学习</strong>
+  </a>
+  <nav class="nav-menu">
+    <a href="index.html" data-nav="home" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      首页
+    </a>
+    <a href="panorama.html" data-nav="panorama" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      全景流程
+    </a>
+    <a href="knowledge.html" data-nav="knowledge" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+      知识点详解
+    </a>
+  </nav>
+  <span class="topbar-tag">十大领域 · 五大过程组 · 49 个过程</span>
+</header>
+
+<main class="app-content">
+  <div class="content-inner">
+
+    <div class="page-head reveal">
+      <div class="eyebrow">板块二 · 知识详解</div>
+      <h1>十大知识领域</h1>
+      <p>按领域组织的深度学习入口。当前为框架雏形：每个领域已挂载其过程清单与定位描述，详细知识点内容（ITTO、工具技术、易混对比、真题要点）将在下一步讨论后逐步填充。</p>
+    </div>
+
+    <div class="notice reveal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <span>提示：想先建立全局认知？建议先去<a href="panorama.html" style="color:var(--primary);font-weight:600;text-decoration:underline;">全景流程</a>用播放动画走完一个项目，看清 49 个过程的先后与并行关系，再回到这里逐领域深入。</span>
+    </div>
+
+    <div class="area-grid" id="areaGrid"></div>
+
+  </div>
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+const AREA_DESC = {
+  integration: '贯穿项目全程、统一协调各领域，是项目经理的"总指挥"职能。',
+  scope: '解决"做什么、不做什么"：从需求收集到 WBS 分解，守住范围边界。',
+  schedule: '解决"什么时候做完"：活动排序、工期估算与关键路径分析。',
+  cost: '解决"花多少钱"：估算、预算与挣值分析控制成本偏差。',
+  quality: '解决"做得合不合格"：质量标准、过程保证与结果检验。',
+  resource: '解决"人与物怎么配"：团队组建、实物资源分配与绩效管理。',
+  comm: '解决"信息怎么流动"：谁需要什么信息、何时、以何种方式送达。',
+  risk: '解决"意外怎么办"：识别、分析、应对与监控，化被动为主动。',
+  procurement: '解决"买什么、怎么买"：从采购规划到合同关闭的全流程。',
+  stakeholder: '解决"人怎么协调"：识别干系人并管理其期望与参与度。'
+};
+
+function renderAreas() {
+  const grid = document.getElementById('areaGrid');
+  grid.innerHTML = DOMAINS.map((d, i) => {
+    const procs = PROCESSES.filter(p => p.domain === d.id);
+    const chips = procs.map(p =>
+      `<span class="area-proc-chip" title="${p.pg}过程组">${p.name}</span>`
+    ).join('');
+    return `<a class="card hoverable area-card reveal" href="knowledge-detail.html?area=${d.id}" style="animation-delay:${i * 0.05}s;">
+      <div class="area-head">
+        <span class="area-icon" style="background:${d.bg};color:${d.color};">${i + 1}</span>
+        <div>
+          <h3>${d.name}</h3>
+          <span class="area-count">${procs.length} 个过程</span>
+        </div>
+      </div>
+      <p class="area-desc">${AREA_DESC[d.id]}</p>
+      <div class="area-procs">${chips}</div>
+      <span class="area-link" style="color:${d.color};">进入详解
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </span>
+    </a>`;
+  }).join('');
+}
+
+renderAreas();
+</script>
+</body>
+</html>

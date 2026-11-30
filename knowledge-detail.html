@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识详解 · 高项学习</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* 知识详情页专属 */
+  .area-banner {
+    border-radius: var(--radius-lg);
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+  }
+  .area-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 6px;
+    background: var(--area-color, var(--primary));
+  }
+  .area-banner .num {
+    position: absolute;
+    right: 24px;
+    top: 8px;
+    font-size: 72px;
+    font-weight: 800;
+    opacity: 0.08;
+    letter-spacing: -0.04em;
+  }
+  .area-banner h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+  .area-banner p { font-size: 13.5px; color: var(--text-secondary); margin-top: 6px; max-width: 640px; }
+  .area-banner .meta { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+  .proc-group { margin-bottom: 22px; }
+  .proc-group-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .proc-group-title .pg-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  .proc-card { padding: 18px 20px; margin-bottom: 10px; }
+  .proc-card .proc-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .proc-card h3 { font-size: 15.5px; font-weight: 700; }
+  .proc-card .proc-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 10px; }
+  .proc-card .proc-outputs { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .proc-card .proc-outputs .out-label { font-size: 11.5px; font-weight: 700; color: var(--area-color, var(--primary)); margin-right: 2px; }
+  .proc-card .out-chip {
+    font-size: 11.5px;
+    background: #fafbfc;
+    border: 1px solid var(--border);
+    padding: 2px 9px;
+    border-radius: 5px;
+  }
+
+  .todo-panel {
+    border: 1px dashed #cbd5e1;
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    background: #fafbfc;
+    margin-top: 28px;
+  }
+  .todo-panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .todo-panel h3 svg { width: 16px; height: 16px; color: var(--text-secondary); }
+  .todo-panel ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .todo-panel li {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .todo-panel li::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1.5px solid #cbd5e1;
+    flex-shrink: 0;
+  }
+  .back-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  @media (max-width: 640px) { .todo-panel ul { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="knowledge">
+
+<header class="app-topbar">
+  <a class="nav-brand" href="index.html">
+    <span class="brand-mark">高</span>
+    <strong>高项学习</strong>
+  </a>
+  <nav class="nav-menu">
+    <a href="index.html" data-nav="home" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      首页
+    </a>
+    <a href="panorama.html" data-nav="panorama" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      全景流程
+    </a>
+    <a href="knowledge.html" data-nav="knowledge" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+      知识点详解
+    </a>
+  </nav>
+  <span class="topbar-tag">十大领域 · 五大过程组 · 49 个过程</span>
+</header>
+
+<main class="app-content">
+  <div class="content-inner">
+
+    <div class="back-row reveal">
+      <a class="btn btn-secondary" href="knowledge.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        返回领域列表
+      </a>
+      <a class="btn btn-secondary" href="panorama.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+        全景图定位
+      </a>
+    </div>
+
+    <section class="area-banner reveal" id="areaBanner"></section>
+
+    <div id="procGroups"></div>
+
+    <div class="todo-panel reveal">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        本领域详解内容规划（下一步讨论后填充）
+      </h3>
+      <ul>
+        <li>各过程完整 ITTO（输入 · 工具与技术 · 输出）</li>
+        <li>关键工具与技术详解（如挣值分析、关键路径）</li>
+        <li>易混过程对比（如管理质量 vs 控制质量）</li>
+        <li>口诀与记忆锚点</li>
+        <li>历年真题要点与常见考法</li>
+        <li>案例论文中的运用场景</li>
+      </ul>
+    </div>
+
+  </div>
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+const AREA_DESC = {
+  integration: '贯穿项目全程、统一协调各领域，是项目经理的"总指挥"职能。',
+  scope: '解决"做什么、不做什么"：从需求收集到 WBS 分解，守住范围边界。',
+  schedule: '解决"什么时候做完"：活动排序、工期估算与关键路径分析。',
+  cost: '解决"花多少钱"：估算、预算与挣值分析控制成本偏差。',
+  quality: '解决"做得合不合格"：质量标准、过程保证与结果检验。',
+  resource: '解决"人与物怎么配"：团队组建、实物资源分配与绩效管理。',
+  comm: '解决"信息怎么流动"：谁需要什么信息、何时、以何种方式送达。',
+  risk: '解决"意外怎么办"：识别、分析、应对与监控，化被动为主动。',
+  procurement: '解决"买什么、怎么买"：从采购规划到合同关闭的全流程。',
+  stakeholder: '解决"人怎么协调"：识别干系人并管理其期望与参与度。'
+};
+
+// 十六进制色值（用于内联 style，CSS 变量在部分场景不便取值）
+const AREA_HEX = {
+  integration: '#8b5cf6', scope: '#3b82f6', schedule: '#06b6d4',
+  cost: '#10b981', quality: '#f59e0b', resource: '#ec4899',
+  comm: '#eab308', risk: '#ef4444', procurement: '#a16207', stakeholder: '#64748b'
+};
+const AREA_HEX_BG = {
+  integration: '#ede9fe', scope: '#dbeafe', schedule: '#cffafe',
+  cost: '#d1fae5', quality: '#fef3c7', resource: '#fce7f3',
+  comm: '#fef9c3', risk: '#fee2e2', procurement: '#fef3c7', stakeholder: '#f1f5f9'
+};
+
+function getArea() {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('area');
+  return domainMap[id] ? id : 'integration';
+}
+
+function render() {
+  const areaId = getArea();
+  const d = domainMap[areaId];
+  const idx = DOMAINS.findIndex(x => x.id === areaId);
+  const procs = PROCESSES.filter(p => p.domain === areaId);
+
+  document.title = `${d.name} · 知识点详解`;
+  const banner = document.getElementById('areaBanner');
+  banner.style.setProperty('--area-color', AREA_HEX[areaId]);
+  banner.innerHTML = `
+    <span class="num">${String(idx + 1).padStart(2, '0')}</span>
+    <h1>${d.name}</h1>
+    <p>${AREA_DESC[areaId]}</p>
+    <div class="meta">
+      <span class="badge" style="background:${AREA_HEX_BG[areaId]};color:${AREA_HEX[areaId]};">${procs.length} 个过程</span>
+      ${PROCESS_GROUPS.filter(pg => procs.some(p => p.pg === pg)).map(pg =>
+        `<span class="badge" style="background:#f1f3f5;color:#4b5563;">${pg}</span>`).join('')}
+    </div>`;
+
+  const container = document.getElementById('procGroups');
+  container.innerHTML = PROCESS_GROUPS.map(pg => {
+    const list = procs.filter(p => p.pg === pg);
+    if (!list.length) return '';
+    const cards = list.map(p => {
+      const subs = SUB_STEPS[p.id] || [];
+      return `<div class="card proc-card">
+        <div class="proc-head">
+          <h3>${p.name}</h3>
+          <span class="badge" style="background:#f1f3f5;color:#4b5563;">${pg}过程组</span>
+        </div>
+        <p class="proc-desc">${p.desc}</p>
+        <div class="proc-outputs">
+          <span class="out-label">核心产出</span>
+          ${p.outputs.map(o => `<span class="out-chip">${o}</span>`).join('')}
+        </div>
+        ${subs.length ? `<div class="proc-outputs" style="margin-top:8px;">
+          <span class="out-label">关键动作</span>
+          ${subs.map((s, i) => `<span class="out-chip">${i + 1}. ${s}</span>`).join('<span style="color:#cbd5e1;font-size:11px;">→</span>`)}
+        </div>` : ''}
+      </div>`;
+    }).join('');
+    return `<div class="proc-group">
+      <div class="proc-group-title"><span class="pg-dot" style="background:${AREA_HEX[areaId]}"></span>${pg}过程组 · ${list.length} 个过程</div>
+      ${cards}
+    </div>`;
+  }).join('');
+}
+
+render();
+</script>
+</body>
+</html>
