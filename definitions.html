@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>十大管理定义 · 高项学习</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* ── 定义速查页专属：左右布局 ── */
+  .def-layout {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  /* 左侧：分组导航 */
+  .def-sidebar {
+    width: 348px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 72px;
+    max-height: calc(100vh - 92px);
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .def-search {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    background: #fafbfc;
+  }
+  .def-search .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .def-search .search-box:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-bg);
+  }
+  .def-search svg { width: 15px; height: 15px; color: var(--text-secondary); flex-shrink: 0; }
+  .def-search input {
+    border: none; outline: none; background: transparent;
+    font-size: 13.5px; width: 100%; color: var(--text);
+  }
+  .def-search .search-count {
+    font-size: 11.5px; color: var(--text-secondary);
+    margin-top: 8px; padding: 0 2px; min-height: 15px;
+  }
+  .def-search .search-count b { color: var(--primary); }
+
+  .def-nav { overflow-y: auto; padding: 8px; flex: 1; }
+
+  .def-group { margin-bottom: 4px; }
+  .def-group-head {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%;
+    padding: 9px 10px;
+    border: none; background: transparent;
+    border-radius: 8px;
+    font-size: 13.5px; font-weight: 700; color: var(--text);
+    cursor: pointer; text-align: left;
+    transition: background 0.12s;
+  }
+  .def-group-head:hover { background: #f3f4f6; }
+  .def-group-head .caret {
+    width: 14px; height: 14px; flex-shrink: 0;
+    color: var(--text-secondary);
+    transition: transform 0.18s;
+  }
+  .def-group.open > .def-group-head .caret { transform: rotate(90deg); }
+  .def-group-head .g-count {
+    margin-left: auto;
+    font-size: 11px; font-weight: 600; color: var(--text-secondary);
+    background: #f1f3f5; border-radius: 99px; padding: 1px 8px;
+  }
+  .def-group-body { display: none; padding: 2px 0 6px 6px; }
+  /* 二级部分左右两栏排布，压缩纵向留白 */
+  .def-group.open > .def-group-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 6px;
+    align-items: start;
+  }
+
+  /* 二级小节（领域 / 过程组） */
+  .def-section { margin-bottom: 2px; }
+  .def-section-head {
+    display: flex; align-items: center; gap: 7px;
+    width: 100%;
+    padding: 7px 10px;
+    border: none; background: transparent;
+    border-radius: 8px;
+    font-size: 12.5px; font-weight: 600; color: var(--text);
+    cursor: pointer; text-align: left;
+    transition: background 0.12s;
+  }
+  .def-section-head:hover { background: #f3f4f6; }
+  .def-section-head .dot {
+    width: 8px; height: 8px; border-radius: 3px; flex-shrink: 0;
+  }
+  .def-section-head .caret {
+    width: 12px; height: 12px; flex-shrink: 0; margin-left: auto;
+    color: var(--text-secondary); transition: transform 0.18s;
+  }
+  .def-section.open > .def-section-head .caret { transform: rotate(90deg); }
+  .def-section-body { display: none; padding: 2px 0 4px 14px; }
+  .def-section.open > .def-section-body { display: block; }
+
+  .def-item-link {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 6px 10px;
+    border: none; background: transparent;
+    border-radius: 7px;
+    font-size: 12.5px; color: var(--text-secondary);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .def-item-link:hover { background: #f3f4f6; color: var(--text); }
+  .def-item-link.active {
+    background: var(--primary-bg);
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .def-item-link mark {
+    background: #fde68a; color: inherit; border-radius: 2px; padding: 0 1px;
+  }
+
+  /* 右侧：正文 */
+  .def-content {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 24px 28px 30px;
+    min-height: 640px;
+  }
+
+  .def-overview h2 { font-size: 21px; font-weight: 800; margin-bottom: 8px; }
+  .def-overview > p { font-size: 13.5px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 20px; }
+  .def-ov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .def-ov-card {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; background: #fafbfc;
+  }
+  .def-ov-card b { display: block; font-size: 14px; margin-bottom: 6px; }
+  .def-ov-card span { font-size: 12px; color: var(--text-secondary); line-height: 1.65; }
+
+  /* 条目正文 */
+  .def-entry-head { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .def-entry-head .badges { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .def-entry-head h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
+  .def-entry-head .sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 6px; }
+
+  .def-block { margin-bottom: 20px; }
+  .def-block .block-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+  }
+  .def-block .block-title .ico {
+    width: 22px; height: 22px; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; flex-shrink: 0;
+  }
+  .def-block .block-body { font-size: 14.5px; line-height: 1.8; color: var(--text); }
+
+  .def-plain-box {
+    background: linear-gradient(135deg, rgba(59,130,246,0.05), rgba(139,92,246,0.05));
+    border: 1px solid #dbeafe;
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .def-plain-box .block-body { font-size: 15.5px; font-weight: 600; }
+  .def-example {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: #fffbeb;
+    border-left: 3px solid #f59e0b;
+    border-radius: 0 8px 8px 0;
+    font-size: 13.5px; line-height: 1.75; color: #92400e;
+  }
+  .def-example b { color: #b45309; }
+  .def-official-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 14px; line-height: 1.8; color: var(--text);
+  }
+  .def-problem-box {
+    background: var(--c-cost-bg);
+    border: 1px solid #a7f3d0;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 14px; line-height: 1.8; color: #065f46;
+  }
+  .def-file-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .def-file-chip {
+    font-size: 12.5px;
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #fafbfc;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.12s, color 0.12s, background 0.12s;
+  }
+  .def-file-chip:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-bg); }
+  .def-file-chip.no-def { cursor: default; opacity: 0.55; }
+  .def-file-chip.no-def:hover { border-color: var(--border); color: var(--text); background: #fafbfc; }
+
+  .def-sample {
+    background: #fafbfc;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    overflow-x: auto;
+  }
+  .def-sample-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .def-sample-table th, .def-sample-table td {
+    border: 1px solid var(--border);
+    padding: 7px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .def-sample-table th {
+    background: #eef2f7;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .def-sample-table tr:nth-child(even) td { background: #ffffff; }
+  .def-wbs-tree {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; line-height: 1.9;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+  }
+  .def-sample-note { font-size: 11.5px; color: var(--text-secondary); margin-top: 8px; }
+  .def-entry-head mark, .def-block mark {
+    background: #fde68a; color: inherit; border-radius: 2px; padding: 0 1px;
+  }
+
+  /* 开展节点 */
+  .def-timing {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; color: #065f46;
+    background: var(--c-cost-bg); border: 1px solid #a7f3d0;
+    border-radius: 99px; padding: 4px 12px;
+  }
+  /* ITTO 速览 */
+  .def-itto-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+  }
+  .def-itto-col {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; background: #fafbfc;
+  }
+  .def-itto-col h5 {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 700; margin-bottom: 8px;
+  }
+  .def-itto-col h5 .itto-num {
+    margin-left: auto; font-size: 10.5px; font-weight: 700;
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 99px; padding: 0 7px; color: var(--text-secondary);
+  }
+  .def-itto-col.ib-in  h5 { color: #1d4ed8; }
+  .def-itto-col.ib-tool h5 { color: #92400e; }
+  .def-itto-col.ib-out h5 { color: #065f46; }
+  .def-itto-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .def-itto-chips .def-file-chip { font-size: 11.5px; padding: 3px 9px; }
+  /* 关键动作子步骤 */
+  .def-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .def-step {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; padding: 5px 11px 5px 7px;
+    border-radius: 99px; border: 1px solid var(--border); background: #fafbfc;
+  }
+  .def-step i {
+    font-style: normal; font-size: 10.5px; font-weight: 800;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--primary-bg); color: var(--primary);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .def-step-arrow { color: #cbd5e1; font-size: 12px; }
+  /* 文件的生产者 / 使用者 */
+  .def-rel-row { margin-bottom: 8px; }
+  .def-rel-row:last-child { margin-bottom: 0; }
+  .def-rel-label {
+    font-size: 11.5px; font-weight: 700; color: var(--text-secondary);
+    margin-bottom: 5px; display: flex; align-items: center; gap: 5px;
+  }
+  .def-rel-label .cnt {
+    font-size: 10.5px; background: #f1f3f5; border-radius: 99px; padding: 0 7px;
+  }
+
+  @media (max-width: 900px) {
+    .def-layout { flex-direction: column; }
+    .def-sidebar { width: 100%; position: static; max-height: 420px; }
+    .def-content { padding: 20px 18px; width: 100%; }
+    .def-ov-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body data-page="definitions">
+
+<header class="app-topbar">
+  <a class="nav-brand" href="index.html">
+    <span class="brand-mark">高</span>
+    <strong>高项学习</strong>
+  </a>
+  <nav class="nav-menu">
+    <a href="index.html" data-nav="home" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      首页
+    </a>
+    <a href="panorama.html" data-nav="panorama" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      全景流程
+    </a>
+    <a href="knowledge.html" data-nav="knowledge" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+      知识点详解
+    </a>
+    <a href="definitions.html" data-nav="definitions" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      十大管理定义
+    </a>
+  </nav>
+  <span class="topbar-tag">十大领域 · 五大过程组 · 49 个过程</span>
+</header>
+
+<main class="app-content">
+  <div class="content-inner">
+    <div class="def-layout">
+
+      <!-- 左侧：搜索 + 分组导航（默认折叠） -->
+      <aside class="def-sidebar">
+        <div class="def-search">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="defSearch" type="text" placeholder="搜索标题或正文，如：变更、章程、WBS" autocomplete="off">
+          </div>
+          <div class="search-count" id="searchCount"></div>
+        </div>
+        <nav class="def-nav" id="defNav"></nav>
+      </aside>
+
+      <!-- 右侧：正文 -->
+      <section class="def-content" id="defContent"></section>
+
+    </div>
+  </div>
+</main>
+
+<script src="data.js"></script>
+<script src="definitions-data.js"></script>
+<script src="app.js"></script>
+<script>
+/* ═══════════════════════════════════════════
+   十大管理定义页交互
+   ═══════════════════════════════════════════ */
+const itemMap = Object.fromEntries(DEF_ITEMS.map(it => [it.id, it]));
+const CARET = '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+
+let currentId = null;
+let query = '';
+
+/* ── 搜索匹配：左侧标题 + 右侧正文全部字段 ── */
+function itemText(it) {
+  return [it.title, it.plain, it.example, it.official, it.problem,
+          (it.files || []).join(' '),
+          it.sample ? it.sample.replace(/<[^>]+>/g, ' ') : '']
+         .join('\n').toLowerCase();
+}
+function matches(it) {
+  if (!query) return true;
+  return it.title.toLowerCase().includes(query) || itemText(it).includes(query);
+}
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escReg(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function highlight(text) {
+  const safe = esc(text);
+  if (!query) return safe;
+  return safe.replace(new RegExp('(' + escReg(esc(query)) + ')', 'gi'), '<mark>$1</mark>');
+}
+
+/* ── 左侧导航渲染 ── */
+function itemLinkHtml(id) {
+  const it = itemMap[id];
+  return `<button class="def-item-link${id === currentId ? ' active' : ''}" data-id="${id}" title="${esc(it.title)}">${highlight(it.title)}</button>`;
+}
+function sectionHtml(title, dotColor, ids) {
+  const visible = ids.filter(id => matches(itemMap[id]));
+  if (query && visible.length === 0) return '';
+  const openCls = query ? ' open' : '';
+  return `<div class="def-section${openCls}">
+    <button class="def-section-head">
+      <span class="dot" style="background:${dotColor};"></span>
+      ${highlight(title)}
+      <span class="g-count" style="margin-left:auto;">${visible.length}</span>
+      ${CARET}
+    </button>
+    <div class="def-section-body">${visible.map(itemLinkHtml).join('')}</div>
+  </div>`;
+}
+function groupHtml(groupId, title, bodyHtml, count) {
+  const openCls = query ? ' open' : '';
+  return `<div class="def-group${openCls}" id="${groupId}">
+    <button class="def-group-head">${CARET}${highlight(title)}<span class="g-count">${count}</span></button>
+    <div class="def-group-body">${bodyHtml}</div>
+  </div>`;
+}
+function renderNav() {
+  const nav = document.getElementById('defNav');
+
+  // 组一：十大管理领域
+  let h1 = '';
+  let n1 = 0;
+  DOMAINS.forEach(d => {
+    const ids = DEF_FILE_GROUPS.byDomain[d.id] || [];
+    const vis = ids.filter(id => matches(itemMap[id])).length;
+    if (query && vis === 0) return;
+    n1 += vis || ids.length;
+    h1 += sectionHtml(d.name, d.color, ids);
+  });
+  const g1 = groupHtml('gDomain', '十大管理领域', h1,
+    query ? n1 : DEF_ITEMS.filter(i => i.kind === 'process').length);
+
+  // 组二：五大过程组
+  let h2 = '';
+  let n2 = 0;
+  PROCESS_GROUPS.forEach((pg, i) => {
+    const ids = DEF_FILE_GROUPS.byPg[pg] || [];
+    const vis = ids.filter(id => matches(itemMap[id])).length;
+    if (query && vis === 0) return;
+    n2 += vis || ids.length;
+    const colors = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#64748b'];
+    h2 += sectionHtml(pg + '过程组', colors[i], ids);
+  });
+  const g2 = groupHtml('gPg', '五大过程组', h2, query ? n2 : DEF_ITEMS.filter(i => i.kind === 'process').length);
+
+  // 组三：关键文件与产出
+  const fileIds = DEF_FILE_GROUPS.files.filter(id => matches(itemMap[id]));
+  const g3 = groupHtml('gFiles', '关键文件与产出',
+    fileIds.map(itemLinkHtml).join('') || (query ? '' : ''),
+    query ? fileIds.length : DEF_FILE_GROUPS.files.length);
+
+  nav.innerHTML = (g1 + g2 + g3).trim()
+    ? g1 + g2 + g3
+    : '<div style="padding:20px 12px;font-size:13px;color:var(--text-secondary);">没有匹配的条目</div>';
+
+  // 搜索计数
+  const total = DEF_ITEMS.filter(matches).length;
+  const cnt = document.getElementById('searchCount');
+  cnt.innerHTML = query ? `找到 <b>${total}</b> 个匹配条目` : '';
+}
+
+/* ── 右侧正文渲染 ── */
+function badge(text, bg, color) {
+  return `<span class="badge" style="background:${bg};color:${color};">${text}</span>`;
+}
+function renderEntry(id) {
+  const it = itemMap[id];
+  if (!it) return;
+  currentId = id;
+  history.replaceState(null, '', '#' + id);
+
+  const d = domainMap[it.domain];
+  const kindBadge = it.kind === 'process'
+    ? badge('管理过程', '#f1f3f5', '#4b5563')
+    : badge('关键文件', '#fef3c7', '#92400e');
+  const domainBadge = d ? badge(d.name, d.bg, d.color) : '';
+  const pgBadge = it.pg ? badge(it.pg + '过程组', '#eef2ff', '#4338ca') : '';
+
+  // 过程条目的文件 chips：命中文件定义可点击跳转
+  const fileChip = (name) => {
+    const fid = DEF_FILE_INDEX[name];
+    return fid
+      ? `<button class="def-file-chip" data-jump="${fid}">📄 ${highlight(name)}</button>`
+      : `<span class="def-file-chip no-def">${highlight(name)}</span>`;
+  };
+  let filesBlock = '';
+  if (it.kind === 'process' && it.files && it.files.length) {
+    filesBlock = `<div class="def-block">
+      <div class="block-title"><span class="ico" style="background:#eef2ff;">🔗</span>主要产出 / 相关文件</div>
+      <div class="def-file-chips">${it.files.map(fileChip).join('')}</div>
+    </div>`;
+  }
+
+  // 过程条目：开展节点 + 关键动作子步骤 + ITTO 速览（数据来自 data.js，为全景流程关联预留）
+  let timingHtml = '', stepsBlock = '', ittoBlock = '';
+  if (it.kind === 'process') {
+    const timing = DEF_TIMING[it.id];
+    if (timing) timingHtml = `<span class="def-timing">🕐 开展节点：${highlight(timing)}</span>`;
+    const p = processMap[it.id];
+    const steps = (typeof SUB_STEPS !== 'undefined' ? SUB_STEPS[it.id] : null) || [];
+    if (steps.length) {
+      stepsBlock = `<div class="def-block">
+        <div class="block-title"><span class="ico" style="background:#eef2ff;">🧭</span>关键动作子步骤</div>
+        <div class="def-steps">${steps.map((s, i) =>
+          `<span class="def-step"><i>${i + 1}</i>${highlight(s)}</span>` +
+          (i < steps.length - 1 ? '<span class="def-step-arrow">→</span>' : '')).join('')}</div>
+      </div>`;
+    }
+    if (p) {
+      const col = (cls, label, list, chip) => `<div class="def-itto-col ${cls}">
+        <h5>${label}<span class="itto-num">${(list || []).length}</span></h5>
+        <div class="def-itto-chips">${(list || []).map(chip).join('')}</div>
+      </div>`;
+      ittoBlock = `<div class="def-block">
+        <div class="block-title"><span class="ico" style="background:var(--c-schedule-bg);">⚙️</span>ITTO 速览（输入 · 工具 · 输出）</div>
+        <div class="def-itto-grid">
+          ${col('ib-in', '⬇ 输入', p.inputs, fileChip)}
+          ${col('ib-tool', '🔧 工具与技术', p.tools, t => `<span class="def-file-chip no-def">${highlight(t)}</span>`)}
+          ${col('ib-out', '⬆ 输出', p.outputs, fileChip)}
+        </div>
+      </div>`;
+    }
+  }
+
+  // 文件条目：谁产出、谁使用（反向索引 data.js 的 outputs / inputs）
+  let relBlock = '';
+  if (it.kind === 'file') {
+    const alias = new Set(it.files || []);
+    alias.add(it.title);
+    const procChip = pid => {
+      const pi = itemMap[pid];
+      const rank = (typeof CALL_RANK !== 'undefined' && CALL_RANK[pid] !== undefined)
+        ? (CALL_RANK[pid] + 1) + '·' : '';
+      return `<button class="def-file-chip" data-jump="${pid}">${rank}${highlight(pi ? pi.title : pid)}</button>`;
+    };
+    const producers = PROCESSES.filter(pp => (pp.outputs || []).some(o => alias.has(o)));
+    const consumers = PROCESSES.filter(pp => (pp.inputs || []).some(i => alias.has(i)));
+    const row = (label, list) => list.length ? `<div class="def-rel-row">
+      <div class="def-rel-label">${label}<span class="cnt">${list.length}</span></div>
+      <div class="def-file-chips">${list.map(pp => procChip(pp.id)).join('')}</div>
+    </div>` : '';
+    relBlock = `<div class="def-block">
+      <div class="block-title"><span class="ico" style="background:var(--c-scope-bg);">🔀</span>在全景流程中的位置</div>
+      ${row('📤 由这些过程产出', producers)}
+      ${row('📥 被这些过程作为输入使用', consumers)}
+    </div>`;
+  }
+
+  // 示例文件格式（文件条目，置于最底部）
+  let sampleBlock = '';
+  if (it.kind === 'file' && it.sample) {
+    sampleBlock = `<div class="def-block">
+      <div class="block-title"><span class="ico" style="background:var(--c-procurement-bg);">📄</span>示例文件格式</div>
+      <div class="def-sample">${it.sample}</div>
+    </div>`;
+  }
+
+  document.getElementById('defContent').innerHTML = `
+    <div class="def-entry-head">
+      <div class="badges">${kindBadge}${domainBadge}${pgBadge}</div>
+      <h2>${highlight(it.title)}</h2>
+      <div class="sub">${it.kind === 'process' ? '49 个管理过程之一 · 定义速查' : '项目关键文件 · 定义速查'}</div>
+      ${timingHtml ? `<div style="margin-top:10px;">${timingHtml}</div>` : ''}
+    </div>
+
+    <div class="def-block">
+      <div class="block-title"><span class="ico" style="background:var(--primary-bg);">💬</span>大白话解释</div>
+      <div class="def-plain-box">
+        <div class="block-body">${highlight(it.plain)}</div>
+        <div class="def-example"><b>🌰 现实举例：</b>${highlight(it.example)}</div>
+      </div>
+    </div>
+
+    <div class="def-block">
+      <div class="block-title"><span class="ico" style="background:#f1f5f9;">📖</span>官方定义</div>
+      <div class="def-official-box">${highlight(it.official)}</div>
+    </div>
+
+    <div class="def-block">
+      <div class="block-title"><span class="ico" style="background:var(--c-cost-bg);">🎯</span>解决什么问题</div>
+      <div class="def-problem-box">${highlight(it.problem)}</div>
+    </div>
+
+    ${stepsBlock}
+    ${ittoBlock}
+    ${filesBlock}
+    ${relBlock}
+    ${sampleBlock}
+  `;
+  document.getElementById('defContent').scrollTop = 0;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  syncActive();
+}
+function renderOverview() {
+  currentId = null;
+  document.getElementById('defContent').innerHTML = `
+    <div class="def-overview">
+      <h2>十大管理定义速查</h2>
+      <p>这里收录 49 个管理过程与 21 份关键文件的通俗解释、现实举例、官方定义与作用。从左侧分组选择条目，或用搜索框按标题 / 正文模糊查询。</p>
+      <div class="def-ov-grid">
+        <div class="def-ov-card"><b>📚 十大管理领域</b><span>整合、范围、进度、成本、质量、资源、沟通、风险、采购、干系人——按领域浏览其下属过程。</span></div>
+        <div class="def-ov-card"><b>🔄 五大过程组</b><span>启动 → 规划 → 执行 → 监控 → 收尾，按项目推进的时间视角浏览 49 个过程。</span></div>
+        <div class="def-ov-card"><b>📄 关键文件与产出</b><span>项目章程、风险登记册、WBS 等高频文件：是什么、解决什么问题，附示例格式。</span></div>
+      </div>
+    </div>`;
+  syncActive();
+}
+function syncActive() {
+  document.querySelectorAll('.def-item-link').forEach(b => {
+    b.classList.toggle('active', b.dataset.id === currentId);
+  });
+}
+
+/* ── 事件绑定 ── */
+document.getElementById('defNav').addEventListener('click', e => {
+  const link = e.target.closest('.def-item-link');
+  if (link) { renderEntry(link.dataset.id); return; }
+  const head = e.target.closest('.def-group-head, .def-section-head');
+  if (head) head.parentElement.classList.toggle('open');
+});
+document.getElementById('defContent').addEventListener('click', e => {
+  const jump = e.target.closest('[data-jump]');
+  if (jump) renderEntry(jump.dataset.jump);
+});
+document.getElementById('defSearch').addEventListener('input', e => {
+  query = e.target.value.trim().toLowerCase();
+  renderNav();
+  if (currentId) renderEntry(currentId); // 刷新正文高亮
+});
+
+/* ── 初始化：支持 #id 直达（为全景流程后续关联预留） ── */
+renderNav();
+const hashId = decodeURIComponent(location.hash.slice(1));
+if (hashId && itemMap[hashId]) renderEntry(hashId); else renderOverview();
+</script>
+</body>
+</html>

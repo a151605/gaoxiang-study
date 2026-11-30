@@ -1,227 +1,182 @@
 /* ═══════════════════════════════════════════════════
-   全景图流程引擎：顺序步进 + 子过程输入溯源
-   - tour: 顺序执行指针（点"下一步"沿主线 1→30 推进，无门控）
-   - selected: 当前选中的子过程索引
-     · 选中时：高亮该子过程 + 其直接前置（输入来源），
-       前置连线上标注所需输入文件名，其余全部置灰
-     · 点"下一步"：恢复正常显示并执行下一步
+   全景图流程引擎（矩阵布局）
+   - 列 = 十大管理领域；横带框 = 五大过程组；节点角标 = 全局调用顺序
+   - current: 当前选中/播放的过程序号（-1 = 未选中）
+     · 未选中：画布无任何连接线，全部节点正常显示
+     · 选中某过程：取其输入文件 → 匹配产出该文件的过程 →
+       低频文件每个来源画一条领域色连线（标注"序号·文件名"）；
+       高频文件（来源>4）不画线，来源虚线标记 + 面板聚合；
+       来源节点高亮、其余置灰；再点同一节点取消
+   - search: 文件检索结果 { hits:Set }，只高亮命中节点、不画线，
+     与选中模式互斥（点节点/步进/重置即退出）
    ═══════════════════════════════════════════════════ */
 
 const state = {
-  tour: 0,
-  selected: null,
-  scale: 1
+  current: -1,
+  scale: 1,
+  search: null,  // { inQ, outQ, inFiles, outFiles, hits:Set } 文件检索结果（只高亮，不画线）
+  picked: new Set()          // 多选溯源项 key：'s:过程id'（连线来源）| 'm:文件名'（高频来源）
 };
+
+// 切换/取消选中过程时，重置溯源多选状态
+function clearPick() {
+  state.picked.clear();
+}
 
 const DOMAIN_HEX = {
   integration: '#8b5cf6', scope: '#3b82f6', schedule: '#06b6d4',
-  cost: '#10b981', quality: '#f59e0b', resource: '#ec4899',
+  cost: '#10b981', quality: '#f97316', resource: '#ec4899',
   comm: '#eab308', risk: '#ef4444', procurement: '#a16207', stakeholder: '#64748b'
 };
 const DOMAIN_HEX_BG = {
   integration: '#ede9fe', scope: '#dbeafe', schedule: '#cffafe',
-  cost: '#d1fae5', quality: '#fef3c7', resource: '#fce7f3',
+  cost: '#d1fae5', quality: '#ffedd5', resource: '#fce7f3',
   comm: '#fef9c3', risk: '#fee2e2', procurement: '#fef3c7', stakeholder: '#f1f5f9'
 };
 const PG_COLOR = { '启动': '#3b82f6', '规划': '#06b6d4', '执行': '#10b981', '监控': '#8b5cf6', '收尾': '#f59e0b' };
 
-/* ───────────────────────────────────────────────────
-   布局换算
-   ─────────────────────────────────────────────────── */
-function computePositions() {
-  const pos = {};
-  STEPS.forEach(s => {
-    if (s.pg === '监控') return;
-    pos[s.id] = {
-      x: LAYOUT.colX[s.col] + (s.dx || 0),
-      y: LAYOUT.rowY + s.row * LAYOUT.rowPitch + (s.dy || 0),
-      w: LAYOUT.nodeW,
-      h: LAYOUT.nodeH
-    };
-  });
-  const b = LAYOUT.band;
-  pos.s28 = { x: b.x + b.w - 686, y: b.y + 12, w: 400, h: 60 };
-  pos.s29 = { x: b.x + b.w - 272, y: b.y + 12, w: 246, h: 60 };
-  return pos;
-}
-
-const POS = computePositions();
-
-function nodeColor(step) {
-  if (step.processes.length === 1) return DOMAIN_HEX[processMap[step.processes[0]].domain];
-  return PG_COLOR[step.pg];
-}
-
-function domainChipsHtml(step) {
-  const domains = [...new Set(step.processes.map(pid => processMap[pid].domain))];
-  const shown = domains.slice(0, 2).map(did =>
-    `<span class="dom-chip" style="background:${DOMAIN_HEX_BG[did]};color:${DOMAIN_HEX[did]};">${domainMap[did].short}</span>`
-  ).join('');
-  const more = domains.length > 2 ? `<span class="dom-more">等${domains.length}个领域</span>` : '';
-  return shown + more;
-}
+function nodeColor(pid) { return DOMAIN_HEX[processMap[pid].domain]; }
 
 /* ───────────────────────────────────────────────────
-   边锚点与路径
+   边锚点与路径（仅选中时绘制）
+   根据来源与目标的相对方位选择出/入边，支持跨过程组的
+   向下溯源连线与向上反馈连线（如 批准的变更请求 → 执行）
    ─────────────────────────────────────────────────── */
 function anchors(from, to) {
   const f = POS[from], t = POS[to];
-  const fBand = from === 's28' || from === 's29';
-  const tBand = to === 's28' || to === 's29';
-
-  if (tBand && !fBand) return { fx: f.x + f.w / 2, fy: f.y, tx: t.x + t.w / 2, ty: t.y + t.h, dir: 'up' };
-  if (fBand && !tBand && t.y > f.y + f.h + 200) return { fx: f.x + f.w / 2, fy: f.y + f.h, tx: t.x + t.w / 2, ty: t.y, dir: 'down' };
-  if (Math.abs(f.x - t.x) < 40 && t.y > f.y) return { fx: f.x + f.w / 2, fy: f.y + f.h, tx: t.x + t.w / 2, ty: t.y, dir: 'down' };
-  return { fx: f.x + f.w, fy: f.y + f.h / 2, tx: t.x, ty: t.y + t.h / 2, dir: 'right' };
+  const fcx = f.x + f.w / 2, fcy = f.y + f.h / 2;
+  const tcx = t.x + t.w / 2, tcy = t.y + t.h / 2;
+  const dx = tcx - fcx, dy = tcy - fcy;
+  if (Math.abs(dy) >= Math.abs(dx)) {
+    if (dy > 0) return { fx: fcx, fy: f.y + f.h, tx: tcx, ty: t.y, dir: 'down' };
+    return { fx: fcx, fy: f.y, tx: tcx, ty: t.y + t.h, dir: 'up' };
+  }
+  if (dx > 0) return { fx: f.x + f.w, fy: fcy, tx: t.x, ty: tcy, dir: 'right' };
+  return { fx: f.x, fy: fcy, tx: t.x + t.w, ty: tcy, dir: 'left' };
 }
 
+// 返回路径 d 与三次贝塞尔 t=0.5 的中点（连线标签锚点）
 function edgePath(a) {
+  let c1x, c1y, c2x, c2y;
   if (a.dir === 'right') {
     const dx = Math.max(60, (a.tx - a.fx) / 2);
-    return `M ${a.fx},${a.fy} C ${a.fx + dx},${a.fy} ${a.tx - dx},${a.ty} ${a.tx},${a.ty}`;
+    c1x = a.fx + dx; c1y = a.fy; c2x = a.tx - dx; c2y = a.ty;
+  } else if (a.dir === 'left') {
+    const dx = Math.max(60, (a.fx - a.tx) / 2);
+    c1x = a.fx - dx; c1y = a.fy; c2x = a.tx + dx; c2y = a.ty;
+  } else {
+    const dy = Math.max(30, Math.abs(a.ty - a.fy) / 2) * (a.dir === 'down' ? 1 : -1);
+    c1x = a.fx; c1y = a.fy + dy; c2x = a.tx; c2y = a.ty - dy;
   }
-  if (a.dir === 'down') {
-    const dy = Math.max(40, (a.ty - a.fy) / 2);
-    return `M ${a.fx},${a.fy} C ${a.fx},${a.fy + dy} ${a.tx},${a.ty - dy} ${a.tx},${a.ty}`;
-  }
-  const dy = Math.max(40, (a.fy - a.ty) / 2);
-  return `M ${a.fx},${a.fy} C ${a.fx},${a.fy - dy} ${a.tx},${a.ty + dy} ${a.tx},${a.ty}`;
+  const d = `M ${a.fx},${a.fy} C ${c1x},${c1y} ${c2x},${c2y} ${a.tx},${a.ty}`;
+  const mx = (a.fx + 3 * c1x + 3 * c2x + a.tx) / 8;
+  const my = (a.fy + 3 * c1y + 3 * c2y + a.ty) / 8;
+  return { d, mx, my };
 }
 
 /* ───────────────────────────────────────────────────
-   渲染：节点 + 边（含隐藏的输入文件标签）
+   渲染：领域列头 + 生命线 + 过程组框 + 过程节点
    ─────────────────────────────────────────────────── */
-const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
-
-function nodeInnerHtml(s, i) {
-  return `
-    <div class="node-head"><span class="node-num">${i + 1}</span><span class="node-title">${s.title}</span></div>
-    <div class="node-domains">${domainChipsHtml(s)}</div>
-    <button class="node-info" data-info="${s.id}" aria-label="查看输入输出">${INFO_ICON}</button>`;
-}
-
 function renderCanvas() {
   const canvas = document.getElementById('flowCanvas');
   canvas.style.width = LAYOUT.canvasW + 'px';
   canvas.style.height = LAYOUT.canvasH + 'px';
 
-  const lanes = [
-    { pg: '启动', cols: [0] },
-    { pg: '规划', cols: [1, 2, 3, 4] },
-    { pg: '执行', cols: [5, 6] },
-    { pg: '收尾', cols: [8] }
-  ];
-  const LANE_CLASS = { '启动': 'lane-启动', '规划': 'lane-规划', '执行': 'lane-执行', '收尾': 'lane-收尾' };
-  lanes.forEach(l => {
-    const x1 = LAYOUT.colX[l.cols[0]] - 14;
-    const x2 = LAYOUT.colX[l.cols[l.cols.length - 1]] + LAYOUT.nodeW + 14;
+  // 过程组框（横向大框，框选该过程组下的全部子过程）
+  LAYOUT.bands.forEach(b => {
+    const count = PROCESSES.filter(p => p.pg === b.pg).length;
     const div = document.createElement('div');
-    div.className = 'flow-lane ' + LANE_CLASS[l.pg];
-    div.style.cssText = `left:${x1}px;width:${x2 - x1}px;`;
-    div.innerHTML = `<span class="lane-label">${l.pg}</span>`;
+    div.className = 'seq-band band-' + b.pg;
+    div.style.cssText = `top:${b.top}px;height:${b.h}px;`;
+    div.innerHTML = `<span class="seq-band-label">${b.pg}过程组 · ${count} 个过程</span>`;
     canvas.appendChild(div);
   });
 
-  // 监控横贯带：贯穿画布顶部
-  const b = LAYOUT.band;
-  const band = document.createElement('div');
-  band.className = 'flow-band';
-  band.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;`;
-  band.innerHTML = `
-    <span class="band-label">监控带 · 与执行全程并行（贯穿项目始终）</span>
-    <span class="band-hint">采集工作绩效数据 → 分析偏差 → 输出报告与变更请求 → 必要时更新基准重规划</span>`;
-  ['s28', 's29'].forEach(id => {
-    const s = stepMap[id], p = POS[id];
-    const node = document.createElement('div');
-    node.className = 'band-node';
-    node.dataset.step = id;
-    node.style.cssText = `position:absolute;left:${p.x - b.x}px;top:${p.y - b.y}px;width:${p.w}px;height:${p.h}px;`;
-    node.innerHTML = nodeInnerHtml(s, STEPS.indexOf(s));
-    band.appendChild(node);
-  });
-  canvas.appendChild(band);
+  // 领域列头 + 生命线
+  const headerLayer = document.createElement('div');
+  headerLayer.className = 'seq-headers';
+  DOMAINS.forEach((d, i) => {
+    const x = LAYOUT.colX[i];
+    const cx = x + LAYOUT.nodeW / 2;
+    const count = PROCESSES.filter(p => p.domain === d.id).length;
+    const head = document.createElement('div');
+    head.className = 'seq-header';
+    head.style.cssText = `left:${x}px;top:${LAYOUT.headerY}px;width:${LAYOUT.nodeW}px;height:${LAYOUT.headerH}px;--dom:${DOMAIN_HEX[d.id]};--dom-bg:${DOMAIN_HEX_BG[d.id]};`;
+    head.innerHTML = `<span class="seq-header-name">${d.name}</span><span class="seq-header-count">${count} 个过程</span>`;
+    headerLayer.appendChild(head);
 
-  // 普通节点
+    const life = document.createElement('div');
+    life.className = 'seq-lifeline';
+    life.style.cssText = `left:${cx}px;top:${LAYOUT.headerY + LAYOUT.headerH}px;height:${LAYOUT.canvasH - (LAYOUT.headerY + LAYOUT.headerH) - 12}px;--dom:${DOMAIN_HEX[d.id]};`;
+    headerLayer.appendChild(life);
+  });
+  canvas.appendChild(headerLayer);
+
+  // 过程节点（按调用顺序排序插入，保证层叠与遍历一致）
   const nodesLayer = document.createElement('div');
   nodesLayer.className = 'flow-nodes';
-  STEPS.forEach((s, i) => {
-    if (s.pg === '监控') return;
-    const p = POS[s.id];
-    const color = nodeColor(s);
+  PROCESSES.slice().sort((a, b) => CALL_RANK[a.id] - CALL_RANK[b.id]).forEach(p => {
+    const pos = POS[p.id];
     const node = document.createElement('div');
-    node.className = 'flow-node' + (s.parallel ? ' parallel' : '');
-    node.dataset.step = s.id;
-    node.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;--node-color:${color};`;
-    node.innerHTML = nodeInnerHtml(s, i);
+    node.className = 'flow-node';
+    node.dataset.step = p.id;
+    node.style.cssText = `left:${pos.x}px;top:${pos.y}px;width:${pos.w}px;height:${pos.h}px;--node-color:${nodeColor(p.id)};`;
+    node.innerHTML = `
+      <div class="node-head">
+        <span class="node-num">${CALL_RANK[p.id] + 1}</span>
+        <span class="node-title">${p.name}</span>
+      </div>`;
     nodesLayer.appendChild(node);
   });
   canvas.appendChild(nodesLayer);
 
-  // 信息按钮：点击弹窗（不触发节点选中）
-  canvas.querySelectorAll('.node-info').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      openModal(stepIndex[btn.dataset.info]);
-    });
-  });
-
-  // SVG 边
+  // 边图层（默认空，仅选中时填充）
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.getElementById('flowEdges');
   svg.setAttribute('width', LAYOUT.canvasW);
   svg.setAttribute('height', LAYOUT.canvasH);
-  svg.innerHTML = `
-    <defs>
-      <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-        <path d="M0,0 L8,4 L0,8 Z" fill="#cbd5e1"/>
-      </marker>
-      <marker id="arrow-input" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-        <path d="M0,0 L8,4 L0,8 Z" fill="#2563eb"/>
-      </marker>
-      <marker id="arrow-loop" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-        <path d="M0,0 L8,4 L0,8 Z" fill="#7c3aed"/>
-      </marker>
-    </defs>`;
+  const labelSvg = document.createElementNS(svgNS, 'svg');
+  labelSvg.setAttribute('id', 'flowEdgeLabels');
+  labelSvg.setAttribute('class', 'flow-edge-labels');
+  labelSvg.setAttribute('width', LAYOUT.canvasW);
+  labelSvg.setAttribute('height', LAYOUT.canvasH);
+  canvas.appendChild(labelSvg);
+  renderEdges(null);
+}
 
-  STEPS.forEach(s => {
-    s.deps.forEach(d => {
-      const a = anchors(d, s.id);
-      const path = document.createElementNS(svgNS, 'path');
-      path.setAttribute('d', edgePath(a));
-      path.setAttribute('class', 'flow-edge ' + (s.parallel ? 'dashed' : ''));
-      path.dataset.from = d;
-      path.dataset.to = s.id;
-      path.style.setProperty('--edge-color', nodeColor(s));
-      svg.appendChild(path);
+// 每种领域色一个箭头 marker，连线按"来源过程所属领域"着色，
+// 多条线汇入同一节点时可顺颜色快速回溯来源
+const EDGE_DEFS = `<defs>` + Object.entries(DOMAIN_HEX).map(([d, c]) =>
+  `<marker id="arrow-${d}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="${c}"/></marker>`
+).join('') + `</defs>`;
 
-      // 输入文件标签：默认隐藏，选中目标子过程时显示
-      const label = document.createElementNS(svgNS, 'text');
-      label.setAttribute('x', (a.fx + a.tx) / 2);
-      label.setAttribute('y', (a.fy + a.ty) / 2 - 7);
-      label.setAttribute('text-anchor', 'middle');
-      label.setAttribute('class', 'edge-input-label');
-      label.dataset.from = d;
-      label.dataset.to = s.id;
-      label.textContent = (KEY_OUTPUTS[d] || []).join('、');
-      svg.appendChild(label);
-    });
+// 仅在选中某过程时绘制其输入来源连线；未选中 / 检索模式则清空
+// · 高频输入文件（来源 > MULTI_SRC_MAX）不逐一画线，由面板聚合展示
+// · 连线颜色 = 来源领域色；标签"序号·文件名"，底衬描边同色
+// · 线上 <title> 提示：悬停连线可见"第N步 过程名 → 文件"
+function renderEdges(pid) {
+  const svg = document.getElementById('flowEdges');
+  const labels = document.getElementById('flowEdgeLabels');
+  if (!pid || state.search) { svg.innerHTML = EDGE_DEFS; labels.innerHTML = ''; return; }
+  let paths = EDGE_DEFS, labs = '';
+  inputAnalysis(pid).groups.filter(g => g.src !== null).forEach(g => {
+    const a = anchors(g.src, pid);
+    const { d, mx, my } = edgePath(a);
+    const srcP = processMap[g.src];
+    const color = DOMAIN_HEX[srcP.domain];
+    const num = CALL_RANK[g.src] + 1;
+    paths += `<path d="${d}" class="flow-edge input" data-src="${g.src}" style="stroke:${color};marker-end:url(#arrow-${srcP.domain})">` +
+      `<title>第${num}步 ${srcP.name} → ${g.items.join('、')}</title></path>`;
+    const text = `${num}·${g.items.join('、')}`;
+    const w = text.length * 11.5 + 18;
+    // 标签限制在画布内，避免超出左右/顶部边界
+    const lx = Math.min(Math.max(mx, w / 2 + 6), LAYOUT.canvasW - w / 2 - 6);
+    const ly = Math.max(my - 8, 20);
+    labs += `<rect x="${lx - w / 2}" y="${ly - 13}" width="${w}" height="18" rx="9" class="edge-label-bg" data-src="${g.src}" style="stroke:${color}"/>` +
+      `<text x="${lx}" y="${ly}" text-anchor="middle" class="edge-input-label show" data-src="${g.src}" style="fill:${color}">${text}</text>`;
   });
-
-  LOOPS.forEach(l => {
-    const f = POS[l.from], t = POS[l.to];
-    const path = document.createElementNS(svgNS, 'path');
-    path.setAttribute('d', `M ${f.x},${f.y + f.h / 2} C ${f.x - 300},${f.y + f.h / 2 + 40} ${t.x + t.w / 2 - 180},${t.y - 140} ${t.x + t.w / 2},${t.y}`);
-    path.setAttribute('class', 'flow-edge loop');
-    path.dataset.from = l.from;
-    path.dataset.to = l.to;
-    svg.appendChild(path);
-    const label = document.createElementNS(svgNS, 'text');
-    label.setAttribute('x', (f.x + t.x) / 2 - 60);
-    label.setAttribute('y', (f.y + t.y) / 2 - 20);
-    label.setAttribute('class', 'flow-edge-label');
-    label.textContent = l.label;
-    svg.appendChild(label);
-  });
+  svg.innerHTML = paths;
+  labels.innerHTML = labs;
 }
 
 /* ───────────────────────────────────────────────────
@@ -235,30 +190,32 @@ function renderPgIndicator() {
 }
 
 function updatePgIndicator() {
-  const focus = state.selected !== null
-    ? STEPS[state.selected].pg
-    : (state.tour > 0 ? STEPS[state.tour - 1].pg : '');
+  const focus = state.current >= 0 ? processMap[CALL_ORDER[state.current]].pg : '';
   document.querySelectorAll('.pg-seg').forEach(seg => {
     seg.classList.toggle('active', seg.dataset.pg === focus);
   });
 }
 
 /* ───────────────────────────────────────────────────
-   左侧步骤清单
+   左侧步骤清单（49 个过程，按调用顺序）
    ─────────────────────────────────────────────────── */
 function renderLogList() {
   const el = document.getElementById('flowLogList');
-  el.innerHTML = STEPS.map((s, i) => `
-    <div class="log-item" data-step="${i}">
+  el.innerHTML = CALL_ORDER.map((pid, i) => {
+    const p = processMap[pid];
+    const d = domainMap[p.domain];
+    return `
+    <div class="log-item" data-idx="${i}">
       <span class="log-num">${i + 1}</span>
       <span class="log-main">
-        <div class="log-title">${s.title}</div>
-        <div class="log-pg">${s.pg}过程组${s.processes.length > 1 ? ` · ${s.processes.length} 个过程` : ''}</div>
+        <div class="log-title">${p.name}</div>
+        <div class="log-pg">${p.pg} · ${d.short}</div>
       </span>
       <span class="log-state"></span>
-    </div>`).join('');
+    </div>`;
+  }).join('');
   el.querySelectorAll('.log-item').forEach(item => {
-    item.addEventListener('click', () => selectStep(parseInt(item.dataset.step)));
+    item.addEventListener('click', () => selectStep(parseInt(item.dataset.idx)));
   });
 }
 
@@ -267,13 +224,16 @@ function renderLogList() {
    ─────────────────────────────────────────────────── */
 function renderList() {
   const el = document.getElementById('flowList');
-  el.innerHTML = STEPS.map((s, i) => `
-    <div class="flow-list-card" data-step="${i}">
-      <div class="card-head"><span class="card-num">${i + 1}</span><span class="card-title">${s.title}</span></div>
-      <div class="card-desc">${s.situation}</div>
-    </div>`).join('');
+  el.innerHTML = CALL_ORDER.map((pid, i) => {
+    const p = processMap[pid];
+    return `
+    <div class="flow-list-card" data-idx="${i}">
+      <div class="card-head"><span class="card-num">${i + 1}</span><span class="card-title">${p.name}</span></div>
+      <div class="card-desc">${p.desc}</div>
+    </div>`;
+  }).join('');
   el.querySelectorAll('.flow-list-card').forEach(card => {
-    card.addEventListener('click', () => selectStep(parseInt(card.dataset.step)));
+    card.addEventListener('click', () => selectStep(parseInt(card.dataset.idx)));
   });
 }
 
@@ -282,203 +242,364 @@ function renderList() {
    ─────────────────────────────────────────────────── */
 function renderPanel() {
   const el = document.getElementById('flowPanel');
+  const cur = state.current;
 
-  if (state.tour >= STEPS.length && state.selected === null) {
+  // ── 文件检索结果面板 ──
+  if (state.search) {
+    const s = state.search;
+    const hitList = CALL_ORDER.filter(pid => s.hits.has(pid));
+    const chips = [];
+    if (s.inQ) chips.push(`<span class="search-chip in">输入 · "${s.inQ}" → ${s.inFiles.length} 个文件</span>`);
+    if (s.outQ) chips.push(`<span class="search-chip out">输出 · "${s.outQ}" → ${s.outFiles.length} 个文件</span>`);
+    const fileChips = [...new Set([...s.inFiles, ...s.outFiles])]
+      .map(f => `<span class="out-chip">${f}</span>`).join('');
     el.innerHTML = `
-      <div class="panel-done">
-        <div class="done-icon">✓</div>
-        <h3>30 步主线全部走完</h3>
-        <p>你已经过完一次完整的项目生命周期：从章程签发到最终移交。点击任意子过程方框，可查看它的输入来自哪些前置子过程的输出。</p>
-        <button class="btn btn-secondary" id="btnRestart">重新开始</button>
+      <div class="panel-step" style="color:#d97706;">文件检索 · 只高亮方框，不显示连线</div>
+      <div class="panel-title">检索结果</div>
+      <div class="panel-meta">${chips.join('')}</div>
+      <div class="panel-section">
+        <h4>匹配到的文件</h4>
+        <div class="panel-outputs">${fileChips || '<span class="out-chip">无匹配文件</span>'}</div>
+      </div>
+      <div class="panel-section">
+        <h4>命中的子过程（${hitList.length} 个 · 点击可溯源查看）</h4>
+        <div class="req-list">${hitList.map(pid => {
+          const p = processMap[pid];
+          const d = domainMap[p.domain];
+          return `<div class="req-item src search-hit-item" data-idx="${CALL_RANK[pid]}">
+            <span class="req-check">${CALL_RANK[pid] + 1}</span>
+            <div class="req-main">
+              <div class="req-outs">${p.name}</div>
+              <div class="req-src">${p.pg}过程组 · ${d.name}${s.inQ && s.outQ ? ' · 同时满足输入与输出' : ''}</div>
+            </div>
+          </div>`;
+        }).join('') || '<div class="req-item ext"><span class="req-check">∅</span><div class="req-main"><div class="req-outs">未找到匹配的子过程</div></div></div>'}</div>
       </div>`;
-    document.getElementById('btnRestart').addEventListener('click', reset);
+    el.querySelectorAll('.search-hit-item').forEach(item =>
+      item.addEventListener('click', () => selectStep(parseInt(item.dataset.idx))));
+    renderReqFloat('');
     return;
   }
 
-  const i = state.selected !== null ? state.selected : state.tour - 1;
-  if (i < 0) {
+  if (cur < 0) {
     el.innerHTML = `
       <div class="panel-intro">
         <h3>怎么用这一页</h3>
         <ul>
-          <li><b>点击任意子过程方框</b>：查看它的输入来自哪几个前置子过程的输出，相关连线上会标注所需输入文件名称，其余子过程置灰。</li>
-          <li><b>点击「下一步」</b>：沿主线顺序执行一个步骤，同时恢复正常显示。</li>
-          <li><b>方框右上角 ⓘ</b>：查看该步骤全部过程的完整输入输出（ITTO）。</li>
+          <li><b>列 = 十大管理领域</b>，<b>横向大框 = 五大过程组</b>：每个子过程都放在"所属管理 × 所属过程组"的格子里，一眼看清归属。</li>
+          <li><b>节点角标数字</b>为项目实际推进的调用顺序（共 49 个过程全部显示）。</li>
+          <li><b>点击任意子过程方框</b>：按它的输入文件溯源 —— 产出这些文件的过程会连一条线过来，<b>连线颜色 = 来源过程所属领域色</b>，线上标注<b>「序号·文件名」</b>；来源清单悬浮在<b>画布底部</b>，点击清单条目可<b>多选</b>，突出对应连线与来源子过程；鼠标悬停连线可查看来源过程全名；来源高亮、其余置灰；<b>再点一次取消</b>。</li>
+          <li><b>高频输入文件去重</b>：像"变更请求"这类被 4 个以上过程产出的文件，不再逐一画线，来源过程改用<b>橙色虚线框</b>标记，并在画布底部悬浮清单中聚合列出，避免连线爆炸。</li>
+          <li><b>文件检索</b>：顶部输入【输入文件】/【输出文件】名称点「确定」→ 高亮所有使用 / 产出该文件的子过程（支持部分匹配，不画连线）；两者同时填写取交集。</li>
+          <li><b>未选中时不显示任何连接线</b>，画面只保留矩阵布局。</li>
+          <li><b>点击「下一步」</b>：按调用顺序逐个推进并自动溯源当前过程。</li>
         </ul>
       </div>`;
+    renderReqFloat('');
     return;
   }
 
-  const s = STEPS[i];
-  const color = nodeColor(s);
-  const isSel = state.selected === i;
+  const pid = CALL_ORDER[cur];
+  const p = processMap[pid];
+  const d = domainMap[p.domain];
+  const color = nodeColor(pid);
 
-  // 输入来源：按直接前置分组，标注所需输入文件
-  const reqItems = s.deps.length ? s.deps.map(d => {
-    const di = stepIndex[d];
-    return `<div class="req-item src">
-      <span class="req-check">→</span>
-      <div class="req-main">
-        <div class="req-outs">${(KEY_OUTPUTS[d] || []).join('、')}</div>
-        <div class="req-src">来自 第${di + 1}步 ${stepMap[d].title}</div>
-      </div>
-    </div>`;
-  }).join('') : '<div class="req-item src"><span class="req-check">○</span><div class="req-main"><div class="req-outs">无前置输入 —— 项目起点</div></div></div>';
-
-  const outChips = (KEY_OUTPUTS[s.id] || []).map(o =>
-    `<span class="out-chip">${o}</span>`).join('');
-
-  const domainBadges = [...new Set(s.processes.map(pid => processMap[pid].domain))].map(did =>
-    `<span class="badge" style="background:${DOMAIN_HEX_BG[did]};color:${DOMAIN_HEX[did]};">${domainMap[did].name}</span>`).join('');
-
-  el.innerHTML = `
-    <div class="panel-step" style="color:${color};">${isSel ? '已选中 · 输入溯源' : '已执行'} · 第 ${i + 1} 步 / 共 ${STEPS.length} 步 · ${s.pg}过程组${s.parallel ? ' · 并行分支' : ''}${s.optional ? ' · 可裁剪' : ''}</div>
-    <div class="panel-title">${s.title}</div>
-    <div class="panel-meta">${domainBadges}</div>
-    <div class="panel-situation">${s.situation}</div>
-    <div class="panel-section">
-      <h4>输入来自哪些前置子过程</h4>
-      <div class="req-list">${reqItems}</div>
-    </div>
-    <div class="panel-section">
-      <h4>本步产出（供后续子过程使用）</h4>
-      <div class="panel-outputs">${outChips}</div>
-    </div>
-    <div class="panel-actions">
-      <button class="btn btn-secondary" id="btnItto">查看完整输入输出</button>
-    </div>`;
-
-  document.getElementById('btnItto').addEventListener('click', () => openModal(i));
-}
-
-/* ───────────────────────────────────────────────────
-   步骤详情弹窗（ITTO）
-   ─────────────────────────────────────────────────── */
-function openModal(i) {
-  const s = STEPS[i];
-  const color = nodeColor(s);
-
-  document.getElementById('modalStepNum').textContent = `第 ${i + 1} 步 / 共 ${STEPS.length} 步 · ${s.pg}过程组`;
-  document.getElementById('modalStepNum').style.color = color;
-  document.getElementById('modalTitle').textContent = s.title;
-
-  const domainBadges = [...new Set(s.processes.map(pid => processMap[pid].domain))].map(did =>
-    `<span class="badge" style="background:${DOMAIN_HEX_BG[did]};color:${DOMAIN_HEX[did]};">${domainMap[did].name}</span>`).join('');
-  const pgBadge = `<span class="badge" style="background:#f1f3f5;color:#4b5563;">${s.pg}过程组</span>`;
-  const flags = (s.parallel ? '<span class="badge" style="background:#cffafe;color:#0e7490;">并行分支</span>' : '')
-              + (s.optional ? '<span class="badge" style="background:#fef3c7;color:#92400e;">可裁剪</span>' : '');
-
-  const ITTO_ICONS = {
-    in:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
-    tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
-    out:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>'
-  };
-
-  const ittoCards = s.processes.map(pid => {
-    const p = processMap[pid];
-    const d = domainMap[p.domain];
-    const block = (cls, icon, label, list) => `
-      <div class="itto-block ${cls}">
-        <div class="label">${icon}${label}</div>
-        <ul>${(list || []).map(x => `<li>${x}</li>`).join('')}</ul>
+  const { groups, multi } = inputAnalysis(pid);
+  const groupsHtml = groups.map(g => {
+    if (g.src === null) {
+      return `<div class="req-item ext">
+        <span class="req-check">◇</span>
+        <div class="req-main">
+          <div class="req-outs">${g.items.join('、')}</div>
+          <div class="req-src">外部 / 通用输入（非更早过程的产出）</div>
+        </div>
       </div>`;
-    return `<div class="itto-card">
-      <div class="itto-head">
-        <span class="itto-name">${p.name}</span>
-        <span class="badge" style="background:${DOMAIN_HEX_BG[p.domain]};color:${DOMAIN_HEX[p.domain]};">属于${d.name}</span>
-      </div>
-      <div class="itto-grid">
-        ${block('ib-in', ITTO_ICONS.in, '输入', p.inputs)}
-        ${block('ib-tool', ITTO_ICONS.tool, '工具与技术', p.tools)}
-        ${block('ib-out', ITTO_ICONS.out, '输出', p.outputs)}
+    }
+    return `<div class="req-item src pickable" data-key="s:${g.src}" style="--src:${DOMAIN_HEX[processMap[g.src].domain]}">
+      <span class="req-check" data-orig="→">→</span>
+      <div class="req-main">
+        <div class="req-outs">${g.items.join('、')}</div>
+        <div class="req-src">来自 第${CALL_RANK[g.src] + 1}步 ${processMap[g.src].name}</div>
       </div>
     </div>`;
   }).join('');
+  const multiHtml = multi.map(m => `<div class="req-item multi pickable" data-key="m:${m.file}" data-prods="${m.producers.join(',')}" style="--src:#f59e0b">
+    <span class="req-check" data-orig="∪">∪</span>
+    <div class="req-main">
+      <div class="req-outs">${m.file}</div>
+      <div class="req-src">高频输入 · 共 ${m.producers.length} 个过程产出 → 来源以虚线标记，不画连线</div>
+    </div>
+  </div>`).join('');
+  const reqItems = groupsHtml + multiHtml ||
+    '<div class="req-item src"><span class="req-check">○</span><div class="req-main"><div class="req-outs">无输入 —— 项目起点</div></div></div>';
 
-  const depsHtml = s.deps.length
-    ? '输入来自：' + s.deps.map(d => `<span class="dep-link" data-goto="${stepIndex[d]}">${stepIndex[d] + 1}. ${stepMap[d].title}</span>`).join('、')
-    : '无前置 —— 这是项目起点';
+  const outChips = (p.outputs || []).map(o => `<span class="out-chip">${o}</span>`).join('');
 
-  document.getElementById('modalBody').innerHTML = `
-    <div class="modal-meta">${pgBadge}${flags}${domainBadges}</div>
-    <div class="modal-intro"><b>谁来做：</b>${s.actor}<br><b>解决什么情况：</b>${s.situation}</div>
-    ${s.processes.length > 1 ? `<div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">本步包含 ${s.processes.length} 个过程，逐一列出：</div>` : ''}
-    ${ittoCards}
-    <div class="modal-deps">${depsHtml}</div>`;
+  el.innerHTML = `
+    <div class="panel-step" style="color:${color};">已选中 · 输入溯源 · 第 ${cur + 1} / ${CALL_ORDER.length} 个过程 · ${p.pg}过程组</div>
+    <div class="panel-title">${p.name}</div>
+    <div class="panel-meta">
+      <span class="badge" style="background:${DOMAIN_HEX_BG[p.domain]};color:${DOMAIN_HEX[p.domain]};">${d.name}</span>
+      <span class="badge" style="background:#f1f5f9;color:${PG_COLOR[p.pg]};">${p.pg}过程组</span>
+    </div>
+    <div class="panel-situation">${p.desc}</div>
+    <div class="panel-section">
+      <h4>本过程产出（供后续子过程使用）</h4>
+      <div class="panel-outputs">${outChips}</div>
+    </div>
+    <div class="panel-section panel-itto">
+      <h4>完整输入输出（ITTO）</h4>
+      ${ittoCardHtml(p)}
+    </div>`;
 
-  document.getElementById('modalBody').querySelectorAll('.dep-link').forEach(el => {
-    el.addEventListener('click', () => { closeModal(); selectStep(parseInt(el.dataset.goto)); });
-  });
-
-  document.getElementById('modalOverlay').classList.add('open');
-  document.getElementById('stepModal').classList.add('open');
+  // 输入来源清单悬浮在画布底部，选中子过程后直接展示
+  renderReqFloat(reqItems);
 }
 
-function closeModal() {
-  document.getElementById('modalOverlay').classList.remove('open');
-  document.getElementById('stepModal').classList.remove('open');
+/* 跟随选中节点的悬浮输入溯源清单：
+   · 仅选中子过程后显示，内容直接展开（无折叠标题）
+   · 条目可点击多选，突出对应连线与来源子过程（逻辑见 applyPick） */
+function renderReqFloat(reqItemsHtml) {
+  const float = document.getElementById('reqFloat');
+  if (!float) return;
+  if (!reqItemsHtml) {
+    float.hidden = true;
+    float.innerHTML = '';
+    return;
+  }
+  float.innerHTML = `<div class="req-list">${reqItemsHtml}</div>`;
+  float.hidden = false;
+  float.querySelectorAll('.req-item.pickable').forEach(item => {
+    item.addEventListener('click', () => {
+      const k = item.dataset.key;
+      if (state.picked.has(k)) state.picked.delete(k);
+      else state.picked.add(k);
+      applyPick();
+    });
+  });
+  applyPick();
+  positionReqFloat();
+}
+
+/* 悬浮清单已改为画布底部固定横向悬浮条（定位由 flow.css .req-float 完成），
+   无需再跟随选中节点动态定位；保留函数以兼容滚动 / 缩放 / 渲染时的调用 */
+function positionReqFloat() {}
+
+/* 应用多选高亮：选中项 → 对应连线 / 来源节点突出，其余淡化；无选中 → 恢复 */
+function applyPick() {
+  const pid = state.current >= 0 ? CALL_ORDER[state.current] : null;
+  const any = !!pid && state.picked.size > 0;
+  const nodeIds = new Set();
+  if (any) {
+    const { multi } = inputAnalysis(pid);
+    state.picked.forEach(k => {
+      if (k.startsWith('s:')) nodeIds.add(k.slice(2));
+      else {
+        const m = multi.find(x => 'm:' + x.file === k);
+        if (m) m.producers.forEach(id => nodeIds.add(id));
+      }
+    });
+  }
+  document.querySelectorAll('#flowEdges .flow-edge.input').forEach(p => {
+    const on = any && state.picked.has('s:' + p.dataset.src);
+    p.classList.toggle('picked', on);
+    p.classList.toggle('dimmed', any && !on);
+  });
+  document.querySelectorAll('#flowEdgeLabels [data-src]').forEach(l =>
+    l.classList.toggle('dimmed', any && !state.picked.has('s:' + l.dataset.src)));
+  document.querySelectorAll('.flow-node').forEach(n => {
+    const rel = n.classList.contains('dep') || n.classList.contains('multi-src');
+    const on = any && rel && nodeIds.has(n.dataset.step);
+    n.classList.toggle('picked', on);
+    n.classList.toggle('dimmed', any && rel && !on);
+  });
+  document.querySelectorAll('.req-item.pickable').forEach(item => {
+    const on = state.picked.has(item.dataset.key);
+    item.classList.toggle('picked', on);
+    const chk = item.querySelector('.req-check');
+    if (chk) chk.textContent = on ? '✓' : chk.dataset.orig;
+  });
 }
 
 /* ───────────────────────────────────────────────────
-   状态应用：选中时进入"输入溯源"，否则全部正常显示
+   单过程完整 ITTO 卡片
+   ─────────────────────────────────────────────────── */
+const ITTO_ICONS = {
+  in:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
+  tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+  out:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>'
+};
+
+function ittoCardHtml(p) {
+  const d = domainMap[p.domain];
+  const block = (cls, icon, label, list) => `
+    <div class="itto-block ${cls}">
+      <div class="label">${icon}${label}<span class="itto-num">${(list || []).length}</span></div>
+      <ul>${(list || []).map(x => `<li>${x}</li>`).join('')}</ul>
+    </div>`;
+  return `<div class="itto-card">
+    <div class="itto-head">
+      <span class="itto-name">${p.name}</span>
+      <span class="badge" style="background:${DOMAIN_HEX_BG[p.domain]};color:${DOMAIN_HEX[p.domain]};">属于${d.name}</span>
+    </div>
+    <div class="itto-grid">
+      ${block('ib-in', ITTO_ICONS.in, '输入', p.inputs)}
+      ${block('ib-tool', ITTO_ICONS.tool, '工具与技术', p.tools)}
+      ${block('ib-out', ITTO_ICONS.out, '输出', p.outputs)}
+    </div>
+  </div>`;
+}
+
+/* ───────────────────────────────────────────────────
+   状态应用
    ─────────────────────────────────────────────────── */
 function applyStates() {
-  const sel = state.selected;
-  const selStep = sel !== null ? STEPS[sel] : null;
-  const depIds = selStep ? new Set(selStep.deps) : null;
+  const cur = state.current;
+  const pid = cur >= 0 ? CALL_ORDER[cur] : null;
+  const srcSet = pid ? sourceProcIds(pid) : null;
+  const multiSet = pid ? multiSrcIds(pid) : null;
+  const search = state.search;
 
-  document.querySelectorAll('.flow-node, .band-node').forEach(n => {
+  document.querySelectorAll('.flow-node').forEach(n => {
     const id = n.dataset.step;
-    n.classList.remove('selected', 'dep', 'dim');
-    if (sel === null) return;
-    if (id === selStep.id) n.classList.add('selected');
-    else if (depIds.has(id)) n.classList.add('dep');
+    n.classList.remove('selected', 'dep', 'dim', 'multi-src', 'search-hit', 'picked', 'dimmed');
+    if (search) {
+      n.classList.add(search.hits.has(id) ? 'search-hit' : 'dim');
+      return;
+    }
+    if (pid === null) return;
+    if (id === pid) n.classList.add('selected');
+    else if (srcSet.has(id)) n.classList.add('dep');
+    else if (multiSet.has(id)) n.classList.add('multi-src');
     else n.classList.add('dim');
   });
 
-  document.querySelectorAll('.flow-edge').forEach(e => {
-    const from = e.dataset.from, to = e.dataset.to;
-    if (!from || !to) return;
-    e.classList.remove('dim', 'input');
-    const lbl = svgLabelFor(from, to);
-    if (lbl) lbl.classList.remove('show');
-    if (sel === null) return;
-    if (to === selStep.id && depIds.has(from)) {
-      e.classList.add('input');
-      if (lbl) lbl.classList.add('show');
-    } else {
-      e.classList.add('dim');
-    }
-  });
-
+  renderEdges(pid);
   updatePgIndicator();
 
   document.querySelectorAll('.log-item').forEach(item => {
-    const i = parseInt(item.dataset.step);
-    item.classList.toggle('current', i === sel);
-    item.classList.toggle('dim', sel !== null && i !== sel && !depIds.has(STEPS[i].id));
+    const i = parseInt(item.dataset.idx);
+    const id = CALL_ORDER[i];
+    item.classList.toggle('current', i === cur);
+    item.classList.toggle('search-hit', !!search && search.hits.has(id));
+    item.classList.toggle('dim',
+      search ? !search.hits.has(id)
+             : pid !== null && i !== cur && !srcSet.has(id) && !multiSet.has(id));
     const st = item.querySelector('.log-state');
-    if (st) st.textContent = sel !== null && depIds.has(STEPS[i].id) ? '输入来源' : '';
+    if (st) st.textContent = search
+      ? (search.hits.has(id) ? '检索命中' : '')
+      : pid !== null ? (srcSet.has(id) ? '输入来源' : multiSet.has(id) ? '高频来源' : '') : '';
   });
 
   document.querySelectorAll('.flow-list-card').forEach(card => {
-    const i = parseInt(card.dataset.step);
-    card.classList.toggle('active', i === sel);
-    card.classList.toggle('dim', sel !== null && i !== sel && !depIds.has(STEPS[i].id));
+    const i = parseInt(card.dataset.idx);
+    const id = CALL_ORDER[i];
+    card.classList.toggle('active', i === cur);
+    card.classList.toggle('search-hit', !!search && search.hits.has(id));
+    card.classList.toggle('dim',
+      search ? !search.hits.has(id)
+             : pid !== null && i !== cur && !srcSet.has(id));
   });
 
-  document.getElementById('stepCounter').textContent = `第 ${state.tour} / ${STEPS.length} 步`;
-  document.getElementById('btnPrev').disabled = state.tour === 0;
-  const nextBtn = document.getElementById('btnNext');
-  nextBtn.disabled = state.tour >= STEPS.length;
+  const counter = document.getElementById('stepCounter');
+  counter.textContent = search
+    ? `检索命中 ${search.hits.size} / ${CALL_ORDER.length} 个过程`
+    : pid === null
+      ? `未选中 · 共 ${CALL_ORDER.length} 个过程`
+      : `第 ${cur + 1} / ${CALL_ORDER.length} 个过程`;
+  document.getElementById('btnPrev').disabled = cur < 0;
+  document.getElementById('btnNext').disabled = cur >= CALL_ORDER.length - 1;
 }
 
-function svgLabelFor(from, to) {
-  return document.querySelector(`.edge-input-label[data-from="${from}"][data-to="${to}"]`);
+/* ───────────────────────────────────────────────────
+   文件检索：输入文件 / 输出文件 → 高亮命中子过程（不画线）
+   ─────────────────────────────────────────────────── */
+function dropSearch() {
+  state.search = null;
+  document.getElementById('inFileQuery').value = '';
+  document.getElementById('outFileQuery').value = '';
+}
+
+function runFileSearch() {
+  const inQ = document.getElementById('inFileQuery').value.trim();
+  const outQ = document.getElementById('outFileQuery').value.trim();
+  if (!inQ && !outQ) { dropSearch(); clearPick(); applyStates(); renderPanel(); return; }
+  const inRes = inQ ? searchByFile(inQ, 'in') : null;
+  const outRes = outQ ? searchByFile(outQ, 'out') : null;
+  let hits = inRes ? inRes.hits : outRes.hits;
+  if (inRes && outRes) hits = new Set([...inRes.hits].filter(x => outRes.hits.has(x)));
+  state.search = {
+    inQ, outQ,
+    inFiles: inRes ? inRes.files : [],
+    outFiles: outRes ? outRes.files : [],
+    hits
+  };
+  clearPick();
+  state.current = -1;
+  applyStates();
+  renderPanel();
+  const first = CALL_ORDER.find(pid => hits.has(pid));
+  if (first) scrollFollow(CALL_RANK[first]);
+}
+
+/* ───────────────────────────────────────────────────
+   交互：选中 / 顺序步进（进入任一模式都会退出检索高亮）
+   ─────────────────────────────────────────────────── */
+function selectStep(i) {
+  dropSearch();
+  clearPick();
+  i = Math.max(-1, Math.min(CALL_ORDER.length - 1, i));
+  if (state.current === i) {          // 再点一次同一节点：取消选中
+    state.current = -1;
+    applyStates();
+    renderPanel();
+    return;
+  }
+  state.current = i;
+  applyStates();
+  renderPanel();
+  scrollFollow(i);
+}
+
+function goNext() {
+  if (state.current >= CALL_ORDER.length - 1) return;
+  dropSearch();
+  clearPick();
+  state.current++;
+  applyStates();
+  renderPanel();
+  flashExecuted(CALL_ORDER[state.current]);
+  scrollFollow(state.current);
+}
+
+function flashExecuted(pid) {
+  const n = document.querySelector(`.flow-node[data-step="${pid}"]`);
+  if (!n) return;
+  n.classList.add('executing');
+  setTimeout(() => n.classList.remove('executing'), 1300);
+}
+
+function goPrev() {
+  if (state.current < 0) return;
+  dropSearch();
+  clearPick();
+  state.current--;
+  applyStates();
+  renderPanel();
+  if (state.current >= 0) scrollFollow(state.current);
+}
+
+function reset() {
+  dropSearch();
+  clearPick();
+  state.current = -1;
+  applyStates();
+  renderPanel();
+  document.getElementById('canvasWrap').scrollTo({ left: 0, top: 0, behavior: 'smooth' });
 }
 
 function scrollFollow(i) {
-  const p = POS[STEPS[i].id];
+  const p = POS[CALL_ORDER[i]];
   if (p) {
     const wrap = document.getElementById('canvasWrap');
     if (wrap.clientWidth > 0) {
@@ -491,62 +612,12 @@ function scrollFollow(i) {
       });
     }
   }
-  const logItem = document.querySelector(`.log-item[data-step="${i}"]`);
+  const logItem = document.querySelector(`.log-item[data-idx="${i}"]`);
   if (logItem) logItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 /* ───────────────────────────────────────────────────
-   交互：选中子过程 / 顺序步进
-   ─────────────────────────────────────────────────── */
-function selectStep(i) {
-  state.selected = Math.max(0, Math.min(STEPS.length - 1, i));
-  applyStates();
-  renderPanel();
-  scrollFollow(state.selected);
-}
-
-function clearSelection() {
-  state.selected = null;
-}
-
-function goNext() {
-  if (state.tour >= STEPS.length) return;
-  clearSelection();               // 恢复正常显示
-  const i = state.tour;
-  state.tour++;
-  applyStates();
-  renderPanel();
-  flashExecuted(STEPS[i].id);
-  scrollFollow(i);
-}
-
-function flashExecuted(stepId) {
-  const n = document.querySelector(`.flow-node[data-step="${stepId}"], .band-node[data-step="${stepId}"]`);
-  if (!n) return;
-  n.classList.add('executing');
-  setTimeout(() => n.classList.remove('executing'), 1300);
-}
-
-function goPrev() {
-  if (state.tour === 0) return;
-  state.tour--;
-  clearSelection();
-  applyStates();
-  renderPanel();
-  if (state.tour > 0) scrollFollow(state.tour - 1);
-}
-
-function reset() {
-  closeModal();
-  state.tour = 0;
-  state.selected = null;
-  applyStates();
-  renderPanel();
-  document.getElementById('canvasWrap').scrollTo({ left: 0, top: 0, behavior: 'smooth' });
-}
-
-/* ───────────────────────────────────────────────────
-   缩放（底部悬浮滑条）
+   缩放
    ─────────────────────────────────────────────────── */
 const ZOOM_MIN = 0.3, ZOOM_MAX = 1.5;
 
@@ -554,21 +625,17 @@ function setScale(s) {
   s = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, s));
   const wrap = document.getElementById('canvasWrap');
   const canvas = document.getElementById('flowCanvas');
-
-  // 保持视口中心对应的画布点不变
   const cx = (wrap.scrollLeft + wrap.clientWidth / 2) / state.scale;
   const cy = (wrap.scrollTop + wrap.clientHeight / 2) / state.scale;
-
   state.scale = s;
   canvas.style.transform = `scale(${s})`;
   canvas.style.width = LAYOUT.canvasW * s + 'px';
   canvas.style.height = LAYOUT.canvasH * s + 'px';
-
   requestAnimationFrame(() => {
     wrap.scrollLeft = Math.max(0, cx * s - wrap.clientWidth / 2);
     wrap.scrollTop = Math.max(0, cy * s - wrap.clientHeight / 2);
   });
-
+  requestAnimationFrame(positionReqFloat);
   document.getElementById('zoomSlider').value = Math.round(s * 100);
   document.getElementById('zoomPct').textContent = Math.round(s * 100) + '%';
 }
@@ -588,14 +655,12 @@ let dragMoved = false;
 
 function initCanvasDrag() {
   const wrap = document.getElementById('canvasWrap');
-
   wrap.addEventListener('mousedown', e => {
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop };
     dragMoved = false;
     e.preventDefault();
   });
-
   window.addEventListener('mousemove', e => {
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -608,20 +673,14 @@ function initCanvasDrag() {
       wrap.scrollTop = drag.st - dy;
     }
   });
-
   window.addEventListener('mouseup', () => {
     if (!drag) return;
     drag = null;
     wrap.classList.remove('dragging');
     if (dragMoved) setTimeout(() => { dragMoved = false; }, 0);
   });
-
-  // 拖动结束时抑制节点点击（捕获阶段拦截）
   wrap.addEventListener('click', e => {
-    if (dragMoved) {
-      e.stopPropagation();
-      e.preventDefault();
-    }
+    if (dragMoved) { e.stopPropagation(); e.preventDefault(); }
   }, true);
 }
 
@@ -636,38 +695,49 @@ function initFlow() {
   applyStates();
   renderPanel();
 
-  document.querySelectorAll('.flow-node, .band-node').forEach(n => {
-    n.addEventListener('click', () => selectStep(stepIndex[n.dataset.step]));
+  document.querySelectorAll('.flow-node').forEach(n => {
+    n.addEventListener('click', () => selectStep(CALL_RANK[n.dataset.step]));
   });
 
   document.getElementById('btnNext').addEventListener('click', goNext);
   document.getElementById('btnPrev').addEventListener('click', goPrev);
   document.getElementById('btnReset').addEventListener('click', reset);
 
-  // 底部悬浮缩放条
+  document.getElementById('btnSearchOk').addEventListener('click', runFileSearch);
+  document.getElementById('btnSearchClear').addEventListener('click', () => {
+    dropSearch(); applyStates(); renderPanel();
+  });
+  ['inFileQuery', 'outFileQuery'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') runFileSearch();
+    });
+  });
+
   document.getElementById('zoomSlider').addEventListener('input', e => setScale(e.target.value / 100));
   document.getElementById('zoomIn').addEventListener('click', () => setScale(state.scale + 0.1));
   document.getElementById('zoomOut').addEventListener('click', () => setScale(state.scale - 0.1));
   document.getElementById('zoomFit').addEventListener('click', fitWidth);
   initCanvasDrag();
-
-  document.getElementById('modalClose').addEventListener('click', closeModal);
-  document.getElementById('modalOverlay').addEventListener('click', closeModal);
+  // 画布滚动 / 平滑跟随时，悬浮清单跟随选中节点移动
+  document.getElementById('canvasWrap').addEventListener('scroll', positionReqFloat, { passive: true });
 
   document.addEventListener('keydown', e => {
-    if (['INPUT','SELECT','BUTTON','TEXTAREA'].includes(e.target.tagName)) return;
+    if (['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === 'Escape') {
-      if (document.getElementById('stepModal').classList.contains('open')) { closeModal(); return; }
-      if (state.selected !== null) { clearSelection(); applyStates(); renderPanel(); }
+      const had = state.search || state.current >= 0;
+      dropSearch();
+      clearPick();
+      state.current = -1;
+      if (had) { applyStates(); renderPanel(); }
       return;
     }
     if (e.code === 'Enter') { goNext(); }
     else if (e.code === 'ArrowRight') {
-      const from = state.selected !== null ? state.selected : -1;
-      if (from + 1 < STEPS.length) selectStep(from + 1);
+      const from = state.current >= 0 ? state.current : -1;
+      if (from + 1 < CALL_ORDER.length) selectStep(from + 1);
     }
     else if (e.code === 'ArrowLeft') {
-      const from = state.selected !== null ? state.selected : STEPS.length;
+      const from = state.current >= 0 ? state.current : CALL_ORDER.length;
       if (from - 1 >= 0) selectStep(from - 1);
     }
     else if (e.code === 'Home') { reset(); }

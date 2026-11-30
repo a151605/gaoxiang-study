@@ -94,6 +94,53 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ── 文件检索条：输入文件 / 输出文件 → 高亮命中子过程 ── */
+.file-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 10px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 9px;
+}
+.file-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #92400e;
+}
+.file-search input {
+  border: 1px solid #fcd34d;
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 12px;
+  width: 138px;
+  color: var(--text);
+  background: #fff;
+}
+.file-search input:focus {
+  outline: none;
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+}
+.file-search button {
+  border: 1px solid var(--border);
+  background: #fff;
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.file-search button:hover { background: #f9fafb; }
+.file-search #btnSearchOk { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+.file-search #btnSearchOk:hover { background: #d97706; }
+
 /* ── 主体：左侧日志 + 画布 ── */
 .flow-body {
   flex: 1;
@@ -139,6 +186,11 @@
   background: var(--primary-bg);
   border-color: #bfdbfe;
 }
+.log-item.search-hit {
+  background: #fffbeb;
+  border-color: #fbbf24;
+}
+.log-item.search-hit .log-num { background: #f59e0b; color: #fff; }
 .log-item.current .log-num { background: var(--primary); color: #fff; }
 .log-item.current .log-title { font-weight: 600; }
 .log-num {
@@ -201,6 +253,14 @@
   top: 0;
   left: 0;
   pointer-events: none;
+}
+/* 连线标签图层：位于节点之上，标签不再被方框遮挡 */
+.flow-edge-labels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 10;
 }
 
 /* ── 底部悬浮缩放条 ── */
@@ -284,17 +344,17 @@
 /* ── 节点 ── */
 .flow-node {
   position: absolute;
-  width: var(--node-w, 196px);
-  height: var(--node-h, 60px);
+  width: var(--node-w, 170px);
+  height: var(--node-h, 42px);
   background: #fff;
   border: 1.5px solid var(--border);
-  border-radius: 10px;
-  padding: 7px 10px 7px 14px;
+  border-radius: 9px;
+  padding: 4px 8px 4px 13px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 1px;
   transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.2s;
   overflow: hidden;
 }
@@ -310,15 +370,14 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-right: 26px;
 }
 .flow-node .node-num {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--node-color, var(--primary));
   color: #fff;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -326,12 +385,19 @@
   flex-shrink: 0;
 }
 .flow-node .node-title {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.node-pg { display: flex; align-items: center; }
+.pg-tag {
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.7;
+  line-height: 1;
 }
 /* 领域彩色标签 */
 .node-domains {
@@ -370,6 +436,28 @@
   opacity: 0.22;
   filter: grayscale(0.9);
 }
+/* 文件检索命中：橙色实线高亮，不画连线 */
+.flow-node.search-hit {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.32);
+  transform: translateY(-1px);
+  z-index: 5;
+}
+/* 高频输入文件（来源>4）的候选来源：虚线弱高亮，不画线 */
+.flow-node.multi-src {
+  border-style: dashed;
+  border-color: #f59e0b;
+  opacity: 0.85;
+}
+/* 多选溯源：选中项对应的来源节点突出（领域色光圈），未选来源淡化 */
+.flow-node.picked {
+  border-color: var(--node-color, #2563eb);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-color, #2563eb) 35%, transparent);
+  opacity: 1;
+  filter: none;
+  z-index: 4;
+}
+.flow-node.dimmed { opacity: 0.4; }
 /* 点"下一步"执行时的绿色闪烁 */
 .flow-node.executing {
   animation: exec-flash 1.3s ease-out;
@@ -378,32 +466,6 @@
   0%   { border-color: #10b981; box-shadow: 0 0 0 0 rgba(16,185,129,0.55); }
   55%  { border-color: #10b981; background: #f0fdf4; }
   100% { box-shadow: 0 0 0 14px rgba(16,185,129,0); }
-}
-/* 节点内信息按钮：点击查看 ITTO 弹窗 */
-.node-info {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #fafbfc;
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  transition: all 0.12s;
-  z-index: 2;
-}
-.node-info svg { width: 13px; height: 13px; }
-.node-info:hover {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
-  transform: scale(1.1);
 }
 .flow-node.parallel { border-style: dashed; }
 
@@ -453,7 +515,7 @@
   overflow: hidden;
 }
 .flow-band .band-node:hover { border-color: #8b5cf6; }
-.flow-band .band-node .node-head { display: flex; align-items: center; gap: 6px; padding-right: 26px; }
+.flow-band .band-node .node-head { display: flex; align-items: center; gap: 6px; }
 .flow-band .band-node .node-num {
   width: 18px; height: 18px; border-radius: 50%;
   background: #7c3aed; color: #fff;
@@ -491,13 +553,25 @@
 .flow-edge.band-link { stroke-dasharray: 3 3; stroke: #a78bfa; opacity: 0.6; marker-end: none; }
 /* 非相关边：置灰 */
 .flow-edge.dim { opacity: 0.12; }
-/* 输入来源边：选中时高亮并流动 */
+/* 输入来源边：选中时高亮并流动；stroke / marker 由 JS 按来源领域色内联设置 */
 .flow-edge.input {
   stroke: #2563eb;
   stroke-width: 2.5;
   stroke-dasharray: 8 6;
   marker-end: url(#arrow-input);
   animation: edge-flow 0.9s linear infinite;
+  pointer-events: stroke;
+}
+/* 悬停连线：加粗并暂停流动，配合 <title> 提示快速确认来源 */
+.flow-edge.input:hover {
+  stroke-width: 4.5;
+  animation-play-state: paused;
+}
+/* 多选溯源：选中项的连线突出，其余连线淡化 */
+.flow-edge.input.picked { stroke-width: 4; }
+.flow-edge.input.dimmed {
+  opacity: 0.12;
+  animation-play-state: paused;
 }
 
 @keyframes edge-flow {
@@ -511,13 +585,17 @@
   fill: #1d4ed8;
   opacity: 0;
   pointer-events: none;
-  paint-order: stroke;
-  stroke: #fff;
-  stroke-width: 3.5px;
-  stroke-linejoin: round;
   transition: opacity 0.2s;
 }
 .edge-input-label.show { opacity: 1; }
+/* 多选溯源时，未选中连线的标签一并淡化 */
+.edge-input-label.dimmed, .edge-label-bg.dimmed { opacity: 0.12; }
+/* 标签白色圆角底衬：压在节点或横带上也清晰可读 */
+.edge-label-bg {
+  fill: rgba(255, 255, 255, 0.96);
+  stroke: #bfdbfe;
+  stroke-width: 1;
+}
 
 .flow-edge-label {
   font-size: 10px;
@@ -526,93 +604,24 @@
   pointer-events: none;
 }
 
-/* ── 步骤详情弹窗 ── */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(15,23,42,0.35);
-  z-index: 300;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s;
-}
-.modal-overlay.open { opacity: 1; pointer-events: auto; }
-.modal {
-  position: fixed;
-  z-index: 301;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -46%) scale(0.97);
-  width: min(640px, 94vw);
-  max-height: 84vh;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s, transform 0.25s cubic-bezier(0.22,1,0.36,1);
-}
-.modal.open {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate(-50%, -50%) scale(1);
-}
-.modal-header {
-  padding: 18px 22px 14px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-shrink: 0;
-}
-.modal-step-num {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--primary);
-  margin-bottom: 4px;
-}
-.modal-header h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-.modal-close {
-  border: none;
-  background: #f1f3f5;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 18px;
+/* ── 右侧详情：完整输入输出（ITTO） ── */
+.itto-actor {
+  font-size: 12px;
   color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: background 0.12s;
+  margin-bottom: 6px;
 }
-.modal-close:hover { background: #e5e7eb; }
-.modal-body { padding: 18px 22px 24px; overflow-y: auto; }
-.modal-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-.modal-intro {
-  font-size: 13px;
+.itto-count {
+  font-size: 11.5px;
   color: var(--text-secondary);
-  line-height: 1.65;
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  background: #fafbfc;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  margin-bottom: 10px;
 }
-.modal-intro b { color: var(--text); font-weight: 600; }
 
-/* 弹窗内单过程 ITTO 块 */
+/* 单过程 ITTO 块 */
 .itto-card {
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 16px 18px;
-  margin-bottom: 14px;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
   background: #fff;
   box-shadow: var(--shadow);
 }
@@ -620,18 +629,18 @@
 .itto-card .itto-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-  padding-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
-.itto-card .itto-name { font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; }
+.itto-card .itto-name { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
 
 .itto-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: 1fr;
+  gap: 8px;
 }
 .itto-block {
   border-radius: 10px;
@@ -649,6 +658,20 @@
   margin-bottom: 8px;
 }
 .itto-block .label svg { width: 14px; height: 14px; }
+/* 数量标签：显示该部分的条目数 */
+.itto-block .label .itto-num {
+  margin-left: 2px;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 99px;
+  border: 1px solid currentColor;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .itto-block ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
 .itto-block li {
   font-size: 12.5px;
@@ -670,30 +693,42 @@
 .itto-block.ib-out { background: #f0fdf4; border-color: #bbf7d0; border-top-color: #10b981; }
 .ib-out .label { color: #047857; }
 .ib-out li { border-color: #d1fae5; color: #065f46; font-weight: 600; }
-.modal-deps {
-  margin-top: 14px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.modal-deps .dep-link {
-  color: var(--primary);
-  font-weight: 600;
-  cursor: pointer;
-}
-.modal-deps .dep-link:hover { text-decoration: underline; }
 
-/* ── 右侧执行台 ── */
+/* ── 详情面板（位于左侧步骤清单右侧） ── */
 .flow-panel {
-  width: 340px;
+  width: 320px;
   flex-shrink: 0;
   background: var(--surface);
-  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   overflow-y: auto;
-  padding: 18px 20px 24px;
+  overflow-x: hidden;
+  padding: 16px 16px 22px;
+}
+/* 滚动区统一细滚动条，提示还有未显示内容 */
+.flow-panel::-webkit-scrollbar,
+.log-left-list::-webkit-scrollbar,
+.flow-canvas-wrap::-webkit-scrollbar,
+.req-float::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.flow-panel::-webkit-scrollbar-thumb,
+.log-left-list::-webkit-scrollbar-thumb,
+.flow-canvas-wrap::-webkit-scrollbar-thumb,
+.req-float::-webkit-scrollbar-thumb {
+  background: #d7dce3;
+  border-radius: 99px;
+}
+.flow-panel::-webkit-scrollbar-thumb:hover,
+.log-left-list::-webkit-scrollbar-thumb:hover,
+.flow-canvas-wrap::-webkit-scrollbar-thumb:hover,
+.req-float::-webkit-scrollbar-thumb:hover {
+  background: #b9c1cc;
+}
+.flow-panel::-webkit-scrollbar-track,
+.log-left-list::-webkit-scrollbar-track,
+.flow-canvas-wrap::-webkit-scrollbar-track {
+  background: transparent;
 }
 .panel-step {
   font-size: 11px;
@@ -728,15 +763,85 @@
 .req-item {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 7px;
+  padding: 7px 9px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: #fafbfc;
 }
+.req-outs, .req-src { overflow-wrap: anywhere; }
 .req-item.src { border-color: #bfdbfe; background: #eff6ff; }
 .req-item.src .req-check { background: #2563eb; color: #fff; }
 .req-item.src .req-outs { color: #1e40af; }
+.req-item.ext { border-color: #e2e8f0; background: #f8fafc; }
+.req-item.ext .req-check { background: #94a3b8; color: #fff; }
+.req-item.ext .req-outs { color: #475569; }
+.req-item.dep-only { border-style: dashed; border-color: #cbd5e1; background: #fafbfc; }
+.req-item.dep-only .req-check { background: #e2e8f0; color: #64748b; }
+.req-item.dep-only .req-outs { color: var(--text-secondary); font-weight: 500; }
+/* 高频输入文件聚合项 */
+.req-item.multi { border-style: dashed; border-color: #fbbf24; background: #fffbeb; }
+.req-item.multi .req-check { background: #f59e0b; color: #fff; }
+.req-item.multi .req-outs { color: #92400e; }
+.req-item.search-hit-item { cursor: pointer; }
+.req-item.search-hit-item:hover { border-color: #f59e0b; background: #fef3c7; }
+
+/* ── 画布底部横向悬浮「输入溯源」清单 ──
+   固定在画布区底部（缩放条上方），条目横向排列、超宽自动换行；
+   条目宽度收缩，尽量减少内部换行；高度超出时内部滚动 */
+.req-float {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: auto;
+  bottom: 54px;
+  z-index: 25;
+  max-height: 138px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.2), 0 2px 6px rgba(15, 23, 42, 0.1);
+  backdrop-filter: blur(6px);
+  padding: 8px 10px;
+}
+.req-float[hidden] { display: none; }
+.req-float .req-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.req-float .req-item {
+  padding: 5px 8px;
+  gap: 6px;
+  width: fit-content;
+  max-width: 248px;
+}
+.req-float .req-check { width: 15px; height: 15px; font-size: 10px; flex-shrink: 0; margin-top: 1px; }
+.req-float .req-outs { font-size: 11.5px; font-weight: 600; }
+.req-float .req-src { font-size: 10px; margin-top: 0; }
+.req-float .req-main { min-width: 0; }
+
+/* ── 溯源项多选：--src = 来源领域色 ── */
+.req-item.pickable { cursor: pointer; transition: border-color 0.12s, box-shadow 0.12s, background 0.12s; }
+.req-item.src {
+  border-color: color-mix(in srgb, var(--src, #2563eb) 38%, #ffffff);
+  background: color-mix(in srgb, var(--src, #2563eb) 7%, #ffffff);
+}
+.req-item.src .req-check { background: var(--src, #2563eb); color: #fff; }
+.req-item.src .req-outs { color: color-mix(in srgb, var(--src, #2563eb) 82%, #111827); }
+.req-item.pickable:hover { border-color: var(--src, #2563eb); }
+.req-item.picked {
+  border-color: var(--src, #2563eb);
+  background: color-mix(in srgb, var(--src, #2563eb) 13%, #ffffff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--src, #2563eb) 25%, transparent);
+}
+.req-item.picked .req-check { background: var(--src, #2563eb); color: #fff; }
+/* 检索条件 chips */
+.search-chip { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+.search-chip.in { background: #fef3c7; color: #92400e; }
+.search-chip.out { background: #dcfce7; color: #166534; }
 .req-check {
   width: 18px;
   height: 18px;
@@ -762,7 +867,6 @@
   border-radius: 6px;
   color: var(--text-secondary);
 }
-.panel-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
 .panel-intro { padding: 14px 4px; }
 .panel-intro h3 { font-size: 15px; font-weight: 800; margin-bottom: 12px; }
 .panel-intro ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
@@ -776,7 +880,6 @@
   border-radius: 9px;
 }
 .panel-intro li b { color: var(--text); }
-.panel-actions .btn-secondary { justify-content: center; }
 .panel-done { text-align: center; padding: 30px 10px; }
 .panel-done .done-icon {
   width: 56px;
@@ -803,7 +906,10 @@
   background: #10b981;
   display: inline-block;
 }
+.lg-dot.depdot { background: #2563eb; }
 .lg-dot.dimdot { background: #d1d5db; filter: grayscale(1); }
+.lg-dot.multidot { background: #fff; border: 2px dashed #f59e0b; width: 7px; height: 7px; }
+.lg-dot.searchdot { background: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,.3); }
 
 /* ── 移动端步骤列表 ── */
 .flow-list { display: none; }
@@ -827,6 +933,7 @@
     transition: all 0.15s;
   }
   .flow-list-card.dim { opacity: 0.4; filter: grayscale(0.7); }
+  .flow-list-card.search-hit { border-color: #f59e0b; background: #fffbeb; }
   .flow-list-card.active {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
@@ -849,6 +956,71 @@
   .flow-node.executing, .flow-band .band-node.executing { animation: none; }
 }
 
-@media (max-width: 640px) {
-  .itto-grid { grid-template-columns: 1fr; }
+/* ═══════════════════════════════════════════════════
+   时序图布局：领域列头 · 生命线 · 过程组横带
+   ═══════════════════════════════════════════════════ */
+.seq-headers { position: absolute; inset: 0; pointer-events: none; }
+
+/* 领域列头（时序图参与者框） */
+.seq-header {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 10px;
+  border: 1.5px solid var(--dom);
+  background: var(--dom-bg);
+  box-shadow: var(--shadow);
 }
+.seq-header .seq-header-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--dom);
+  letter-spacing: -0.01em;
+}
+.seq-header .seq-header-count {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* 生命线（领域列中心竖向虚线） */
+.seq-lifeline {
+  position: absolute;
+  width: 0;
+  border-left: 2px dashed color-mix(in srgb, var(--dom) 38%, transparent);
+  transform: translateX(-1px);
+}
+
+/* 过程组横向色带 */
+.seq-band {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  border-radius: 14px;
+  border: 1.5px solid;
+  opacity: 0.9;
+}
+.seq-band .seq-band-label {
+  position: absolute;
+  left: 14px;
+  top: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 12px;
+  border-radius: 99px;
+  color: #fff;
+}
+.seq-band.band-启动 { background: rgba(59,130,246,0.045);  border-color: #bfdbfe; }
+.seq-band.band-启动 .seq-band-label { background: #3b82f6; }
+.seq-band.band-规划 { background: rgba(6,182,212,0.045);   border-color: #a5f3fc; }
+.seq-band.band-规划 .seq-band-label { background: #06b6d4; }
+.seq-band.band-执行 { background: rgba(16,185,129,0.045);  border-color: #bbf7d0; }
+.seq-band.band-执行 .seq-band-label { background: #10b981; }
+.seq-band.band-监控 { background: rgba(139,92,246,0.05);   border-color: #ddd6fe; }
+.seq-band.band-监控 .seq-band-label { background: #8b5cf6; }
+.seq-band.band-收尾 { background: rgba(245,158,11,0.06);   border-color: #fde68a; }
+.seq-band.band-收尾 .seq-band-label { background: #f59e0b; }

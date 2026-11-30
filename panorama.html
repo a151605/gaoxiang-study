@@ -44,6 +44,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
       知识点详解
     </a>
+    <a href="definitions.html" data-nav="definitions" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      十大管理定义
+    </a>
   </nav>
   <span class="topbar-tag">十大领域 · 五大过程组 · 49 个过程</span>
 </header>
@@ -53,17 +57,23 @@
 
     <!-- 顶栏：标题 + 过程组指示 + 控制 -->
     <div class="flow-topbar">
-      <div class="flow-title">跟着走完一个项目<small>点击子过程方框查看输入来源 · 按住左键拖动画布 · 底部滑条缩放</small></div>
+      <div class="flow-title">跟着走完一个项目</div>
       <div class="pg-indicator" id="pgIndicator"></div>
       <div class="flow-legend">
-        <span class="lg-item"><span class="lg-line"></span>必须等待前置</span>
-        <span class="lg-item"><span class="lg-line dashed"></span>可并行分支</span>
-        <span class="lg-item"><span class="lg-line loop"></span>变更回环</span>
-        <span class="lg-item"><span class="lg-line input"></span>选中后的输入来源（连线标注输入文件）</span>
+        <span class="lg-item"><span class="lg-line input"></span>输入来源连线（线色＝来源领域）</span>
+        <span class="lg-item"><span class="lg-dot depdot"></span>输入来源过程</span>
+        <span class="lg-item"><span class="lg-dot multidot"></span>高频输入来源（>4 个产出者，不画线）</span>
+        <span class="lg-item"><span class="lg-dot searchdot"></span>文件检索命中</span>
         <span class="lg-item"><span class="lg-dot dimdot"></span>非相关子过程置灰</span>
       </div>
+      <div class="file-search">
+        <label>输入文件<input id="inFileQuery" type="text" placeholder="如：变更请求" autocomplete="off"></label>
+        <label>输出文件<input id="outFileQuery" type="text" placeholder="如：风险登记册" autocomplete="off"></label>
+        <button id="btnSearchOk" title="高亮命中子过程，不显示连线；两者同填取交集">确定</button>
+        <button id="btnSearchClear" title="清除检索高亮">清除</button>
+      </div>
       <div class="flow-controls">
-        <span class="step-counter" id="stepCounter">第 0 / 30 步</span>
+        <span class="step-counter" id="stepCounter">未选中 · 共 49 个过程</span>
         <button id="btnReset" title="重置 (Home)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 4v4h4"/></svg>
           重置
@@ -79,12 +89,13 @@
       </div>
     </div>
 
-    <!-- 主体：左侧步骤清单 + 画布 + 右侧执行台 -->
+    <!-- 主体：左侧步骤清单 + 详情面板 + 画布 -->
     <div class="flow-body">
       <aside class="flow-log-left">
         <div class="log-left-title">步骤清单</div>
         <div class="log-left-list" id="flowLogList"></div>
       </aside>
+      <aside class="flow-panel" id="flowPanel"></aside>
       <div class="flow-canvas-area">
         <div class="flow-canvas-wrap" id="canvasWrap">
           <div class="flow-canvas" id="flowCanvas">
@@ -99,8 +110,9 @@
           <span class="zoom-pct" id="zoomPct">100%</span>
           <button id="zoomFit" title="适应宽度">适应</button>
         </div>
+        <!-- 画布底部悬浮：输入来源前置子过程清单（选中子过程后显示） -->
+        <div class="req-float" id="reqFloat" hidden></div>
       </div>
-      <aside class="flow-panel" id="flowPanel"></aside>
     </div>
 
     <!-- 移动端步骤列表 -->
@@ -108,19 +120,6 @@
 
   </div>
 </main>
-
-<!-- 步骤详情弹窗 -->
-<div class="modal-overlay" id="modalOverlay"></div>
-<div class="modal" id="stepModal" role="dialog" aria-modal="true">
-  <div class="modal-header">
-    <div>
-      <div class="modal-step-num" id="modalStepNum"></div>
-      <h2 id="modalTitle"></h2>
-    </div>
-    <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
-  </div>
-  <div class="modal-body" id="modalBody"></div>
-</div>
 
 <script src="data.js"></script>
 <script src="flow-data.js"></script>
