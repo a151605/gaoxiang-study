@@ -264,10 +264,10 @@
   z-index: 10;
 }
 
-/* ── 右上角悬浮缩放条 ── */
+/* ── 右下角悬浮缩放条 ── */
 .zoom-float {
   position: absolute;
-  top: 16px;
+  bottom: 16px;
   right: 16px;
   z-index: 20;
   display: flex;
