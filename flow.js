@@ -749,24 +749,41 @@ function scrollFollow(i) {
 /* ───────────────────────────────────────────────────
    缩放
    ─────────────────────────────────────────────────── */
-const ZOOM_MIN = 0.3, ZOOM_MAX = 1.5;
+const ZOOM_MIN = 0.3, ZOOM_MAX = 2;
 
-function setScale(s) {
+// anchor: 可选，{x, y} 为相对 canvasWrap 视口的锚点坐标（缩放时该点保持不动）；缺省为视口中心
+function setScale(s, anchor) {
   s = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, s));
   const wrap = document.getElementById('canvasWrap');
   const canvas = document.getElementById('flowCanvas');
-  const cx = (wrap.scrollLeft + wrap.clientWidth / 2) / state.scale;
-  const cy = (wrap.scrollTop + wrap.clientHeight / 2) / state.scale;
+  const ax = anchor ? anchor.x : wrap.clientWidth / 2;
+  const ay = anchor ? anchor.y : wrap.clientHeight / 2;
+  const cx = (wrap.scrollLeft + ax) / state.scale;
+  const cy = (wrap.scrollTop + ay) / state.scale;
   state.scale = s;
   canvas.style.transform = `scale(${s})`;
   canvas.style.width = LAYOUT.canvasW * s + 'px';
   canvas.style.height = LAYOUT.canvasH * s + 'px';
   requestAnimationFrame(() => {
-    wrap.scrollLeft = Math.max(0, cx * s - wrap.clientWidth / 2);
-    wrap.scrollTop = Math.max(0, cy * s - wrap.clientHeight / 2);
+    wrap.scrollLeft = Math.max(0, cx * s - ax);
+    wrap.scrollTop = Math.max(0, cy * s - ay);
   });
   document.getElementById('zoomSlider').value = Math.round(s * 100);
   document.getElementById('zoomPct').textContent = Math.round(s * 100) + '%';
+}
+
+/* 滚轮缩放：鼠标悬停在画布区域时，滚动 = 以鼠标位置为中心放大/缩小 */
+function initWheelZoom() {
+  const wrap = document.getElementById('canvasWrap');
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = wrap.getBoundingClientRect();
+    const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+    setScale(state.scale * factor, {
+      x: Math.min(Math.max(0, e.clientX - rect.left), rect.width),
+      y: Math.min(Math.max(0, e.clientY - rect.top), rect.height)
+    });
+  }, { passive: false });
 }
 
 function fitWidth() {
@@ -857,6 +874,7 @@ function initFlow() {
   document.getElementById('zoomOut').addEventListener('click', () => setScale(state.scale - 0.1));
   document.getElementById('zoomFit').addEventListener('click', fitWidth);
   initCanvasDrag();
+  initWheelZoom();
 
   document.addEventListener('keydown', e => {
     if (['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA'].includes(e.target.tagName)) return;
