@@ -63,7 +63,6 @@
         <span class="lg-item"><span class="lg-line input"></span>输入来源连线（线色＝来源领域）</span>
         <span class="lg-item"><span class="lg-dot depdot"></span>输入来源过程</span>
         <span class="lg-item"><span class="lg-dot multidot"></span>高频输入来源（>4 个产出者，不画线）</span>
-        <span class="lg-item"><span class="lg-dot searchdot"></span>文件检索命中</span>
         <span class="lg-item"><span class="lg-dot dimdot"></span>非相关子过程置灰</span>
       </div>
       <div class="file-search">
@@ -96,6 +95,8 @@
         <div class="log-left-list" id="flowLogList"></div>
       </aside>
       <aside class="flow-panel" id="flowPanel"></aside>
+      <!-- ITTO 子条目 → 定义速查 悬浮容器 -->
+      <div class="def-popover" id="defPopover" hidden></div>
       <div class="flow-canvas-area">
         <div class="flow-canvas-wrap" id="canvasWrap">
           <div class="flow-canvas" id="flowCanvas">
@@ -110,8 +111,6 @@
           <span class="zoom-pct" id="zoomPct">100%</span>
           <button id="zoomFit" title="适应宽度">适应</button>
         </div>
-        <!-- 画布底部悬浮：输入来源前置子过程清单（选中子过程后显示） -->
-        <div class="req-float" id="reqFloat" hidden></div>
       </div>
     </div>
 
@@ -123,6 +122,7 @@
 
 <script src="data.js"></script>
 <script src="flow-data.js"></script>
+<script src="definitions-data.js"></script>
 <script src="app.js"></script>
 <script src="flow.js"></script>
 </body>

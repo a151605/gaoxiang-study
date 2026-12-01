@@ -52,7 +52,7 @@ const domainColIndex = Object.fromEntries(DOMAIN_COLS.map((d, i) => [d, i]));
 const LAYOUT = (() => {
   const nodeW = 170, nodeH = 42, rowPitch = 70;
   const colX = [30, 270, 510, 750, 990, 1230, 1470, 1710, 1950, 2190];
-  const headerY = 14, headerH = 60;
+  const headerY = 14, headerH = 36;
   const bodyY = headerY + headerH + 18;
   const bandPadTop = 46, bandPadBottom = 24, bandGap = 40;
 

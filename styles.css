@@ -62,6 +62,13 @@ body {
 a { color: inherit; text-decoration: none; }
 button { font-family: inherit; }
 
+/* 键盘可访问性：统一焦点样式 */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* ── App Shell：顶部导航栏（每一页必须逐字一致） ── */
 .app-topbar {
   position: sticky;
@@ -98,7 +105,14 @@ button { font-family: inherit; }
 }
 .nav-brand strong { font-size: 15px; letter-spacing: -0.01em; }
 
-.nav-menu { display: flex; gap: 4px; }
+.nav-menu {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-menu::-webkit-scrollbar { display: none; }
 .nav-item {
   display: flex;
   align-items: center;
@@ -110,6 +124,7 @@ button { font-family: inherit; }
   color: var(--text-secondary);
   transition: background 0.12s, color 0.12s;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
 .nav-item:hover { background: #f9fafb; color: var(--text); }
@@ -232,6 +247,12 @@ button { font-family: inherit; }
 .reveal:nth-child(4) { animation-delay: 0.18s; }
 .reveal:nth-child(5) { animation-delay: 0.24s; }
 .reveal:nth-child(6) { animation-delay: 0.3s; }
+
+/* 关闭动效偏好 / 动画被阻止时，内容必须直接可见 */
+@media (prefers-reduced-motion: reduce) {
+  .reveal { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
 
 /* ── 响应式 ── */
 @media (max-width: 900px) {

@@ -7,10 +7,44 @@
 <link rel="stylesheet" href="styles.css">
 <style>
   /* 知识详情页专属 */
+  .area-tabs {
+    position: sticky;
+    top: 56px;
+    z-index: 40;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 10px 0 12px;
+    margin: -6px 0 16px;
+    background: var(--bg);
+    scrollbar-width: thin;
+  }
+  .area-tabs::-webkit-scrollbar { height: 6px; }
+  .area-tabs::-webkit-scrollbar-thumb { background: #d7dce3; border-radius: 99px; }
+  .area-tab {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    transition: border-color 0.12s, color 0.12s, background 0.12s, transform 0.12s;
+  }
+  .area-tab:hover { border-color: #cbd5e1; color: var(--text); transform: translateY(-1px); }
+  .area-tab i {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor; opacity: 0.55; font-style: normal;
+  }
+  .area-tab.active { color: #fff; border-color: transparent; font-weight: 700; }
+
   .area-banner {
     border-radius: var(--radius-lg);
-    padding: 28px 32px;
-    margin-bottom: 24px;
+    padding: 26px 30px;
+    margin-bottom: 22px;
     border: 1px solid var(--border);
     background: var(--surface);
     position: relative;
@@ -26,77 +60,199 @@
   .area-banner .num {
     position: absolute;
     right: 24px;
-    top: 8px;
+    top: 6px;
     font-size: 72px;
     font-weight: 800;
     opacity: 0.08;
     letter-spacing: -0.04em;
   }
   .area-banner h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
-  .area-banner p { font-size: 13.5px; color: var(--text-secondary); margin-top: 6px; max-width: 640px; }
+  .area-banner p { font-size: 13.5px; color: var(--text-secondary); margin-top: 8px; max-width: 760px; line-height: 1.7; }
   .area-banner .meta { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 
-  .proc-group { margin-bottom: 22px; }
+  .kd-section { margin-bottom: 24px; }
+  .kd-title {
+    font-size: 16px; font-weight: 800;
+    margin-bottom: 12px;
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .kd-title .kd-sub { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+
+  /* 领域主线 */
+  .flow-line {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .flow-step {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; padding: 5px 11px 5px 7px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: #fafbfc;
+  }
+  .flow-step i {
+    font-style: normal; width: 16px; height: 16px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 800;
+    background: var(--primary-bg); color: var(--primary);
+  }
+  .flow-arrow { color: #cbd5e1; font-size: 12px; }
+
+  /* 过程组与过程卡 */
+  .proc-group { margin-bottom: 20px; }
   .proc-group-title {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.06em;
     color: var(--text-secondary);
     margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    display: flex; align-items: center; gap: 8px;
   }
   .proc-group-title .pg-dot { width: 7px; height: 7px; border-radius: 50%; }
 
-  .proc-card { padding: 18px 20px; margin-bottom: 10px; }
+  .proc-card { padding: 16px 18px; margin-bottom: 10px; }
   .proc-card .proc-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+    flex-wrap: wrap; margin-bottom: 8px;
   }
   .proc-card h3 { font-size: 15.5px; font-weight: 700; }
+  .proc-card .proc-link {
+    margin-left: auto;
+    font-size: 12px; font-weight: 600;
+    color: var(--primary);
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: var(--primary-bg);
+    transition: background 0.12s, color 0.12s;
+  }
+  .proc-card .proc-link:hover { background: var(--primary); color: #fff; }
   .proc-card .proc-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 10px; }
-  .proc-card .proc-outputs { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-  .proc-card .proc-outputs .out-label { font-size: 11.5px; font-weight: 700; color: var(--area-color, var(--primary)); margin-right: 2px; }
-  .proc-card .out-chip {
-    font-size: 11.5px;
-    background: #fafbfc;
-    border: 1px solid var(--border);
-    padding: 2px 9px;
-    border-radius: 5px;
+
+  .proc-itto {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+  .pi-col b { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 5px; }
+  .pi-in b { color: #475569; }
+  .pi-tool b { color: #92400e; }
+  .pi-out b { color: #047857; }
+  .pi-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pi-chip {
+    font-size: 11px; padding: 2px 7px;
+    border-radius: 5px; border: 1px solid var(--border);
+    background: #f8fafc; color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .pi-tool .pi-chip { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+  .pi-out .pi-chip { background: #f0fdf4; border-color: #bbf7d0; color: #065f46; font-weight: 600; }
+
+  .proc-steps { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .proc-steps .st-label { font-size: 11px; font-weight: 700; color: var(--text-secondary); margin-right: 2px; }
+  .proc-step {
+    font-size: 11.5px; padding: 3px 9px;
+    border-radius: 99px; border: 1px solid var(--border);
+    background: #fafbfc; color: var(--text);
   }
 
-  .todo-panel {
-    border: 1px dashed #cbd5e1;
+  /* 工具 / 对比 / 口诀 / 备考 */
+  .kd-card {
+    border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 20px 24px;
-    background: #fafbfc;
-    margin-top: 28px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    padding: 16px 18px;
+    margin-bottom: 16px;
   }
-  .todo-panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
-  .todo-panel h3 svg { width: 16px; height: 16px; color: var(--text-secondary); }
-  .todo-panel ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .todo-panel li {
-    font-size: 12.5px;
+  .kd-card h3 {
+    font-size: 13.5px; font-weight: 800;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .kd-card h3 .kd-tag {
+    margin-left: auto;
+    font-size: 10.5px; font-weight: 600;
     color: var(--text-secondary);
-    display: flex;
-    align-items: center;
-    gap: 7px;
+    background: #f1f3f5; border-radius: 99px; padding: 1px 8px;
   }
-  .todo-panel li::before {
-    content: "";
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    border: 1.5px solid #cbd5e1;
-    flex-shrink: 0;
+  .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tool-item {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 11px 13px; background: #fafbfc;
   }
-  .back-row { display: flex; gap: 10px; margin-bottom: 20px; }
-  @media (max-width: 640px) { .todo-panel ul { grid-template-columns: 1fr; } }
+  .tool-item b { display: block; font-size: 12.5px; margin-bottom: 4px; }
+  .tool-item span { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+
+  .cmp-wrap { overflow-x: auto; }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.6; }
+  .cmp-table th, .cmp-table td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left; vertical-align: top;
+  }
+  .cmp-table th { background: #eef2f7; font-weight: 700; white-space: nowrap; }
+  .cmp-table td.topic { font-weight: 700; background: #fafbfc; white-space: nowrap; }
+  .cmp-table td.diff { color: #1e40af; background: #f8fbff; }
+
+  .mnemonic {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 15px 18px;
+    border-radius: var(--radius);
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 13.5px; line-height: 1.75;
+    margin-bottom: 16px;
+  }
+  .mnemonic .mn-icon { font-size: 20px; line-height: 1.2; }
+  .mnemonic b { display: block; font-size: 12px; letter-spacing: 0.06em; margin-bottom: 3px; color: #b45309; }
+
+  .kd-grid2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+  .exam-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .exam-list li {
+    position: relative;
+    padding-left: 20px;
+    font-size: 12.5px; line-height: 1.65;
+    color: var(--text-secondary);
+  }
+  .exam-list li::before {
+    content: "✓"; position: absolute; left: 0; top: 0;
+    color: #10b981; font-weight: 800;
+  }
+  .case-text { font-size: 13px; line-height: 1.8; color: var(--text-secondary); }
+
+  .domain-pager { display: flex; gap: 10px; margin-top: 8px; }
+  .domain-pager a {
+    flex: 1;
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 13px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  }
+  .domain-pager a:hover { border-color: var(--primary); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .domain-pager a.next { text-align: right; align-items: flex-end; }
+  .domain-pager .pg-hint { font-size: 10.5px; color: var(--text-secondary); }
+  .domain-pager .pg-name { font-size: 13.5px; font-weight: 700; }
+  .domain-pager .pg-placeholder { flex: 1; }
+  .back-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .back-row .spacer { flex: 1; }
+
+  @media (max-width: 900px) {
+    .area-tabs { top: 56px; }
+    .proc-itto { grid-template-columns: 1fr; }
+    .tool-grid, .kd-grid2 { grid-template-columns: 1fr; }
+    .area-banner { padding: 22px 20px; }
+  }
+  @media (max-width: 560px) {
+    .proc-card .proc-link { margin-left: 0; }
+    .domain-pager { flex-direction: column; }
+    .domain-pager a.next { text-align: left; align-items: flex-start; }
+  }
 </style>
 </head>
 <body data-page="knowledge">
@@ -139,31 +295,64 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
         全景图定位
       </a>
+      <span class="spacer"></span>
+      <a class="btn btn-secondary" href="definitions.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        定义速查
+      </a>
     </div>
+
+    <nav class="area-tabs" id="areaTabs" aria-label="切换知识领域"></nav>
 
     <section class="area-banner reveal" id="areaBanner"></section>
 
-    <div id="procGroups"></div>
+    <section class="kd-section reveal">
+      <div class="kd-title">领域主线 <span class="kd-sub" id="flowSub"></span></div>
+      <div class="flow-line" id="flowLine"></div>
+    </section>
 
-    <div class="todo-panel reveal">
-      <h3>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        本领域详解内容规划（下一步讨论后填充）
-      </h3>
-      <ul>
-        <li>各过程完整 ITTO（输入 · 工具与技术 · 输出）</li>
-        <li>关键工具与技术详解（如挣值分析、关键路径）</li>
-        <li>易混过程对比（如管理质量 vs 控制质量）</li>
-        <li>口诀与记忆锚点</li>
-        <li>历年真题要点与常见考法</li>
-        <li>案例论文中的运用场景</li>
-      </ul>
-    </div>
+    <section class="kd-section">
+      <div class="kd-title">过程详解 <span class="kd-sub" id="procSub"></span></div>
+      <div id="procGroups"></div>
+    </section>
+
+    <section class="kd-section">
+      <div class="kd-title">关键工具与技术</div>
+      <div class="tool-grid" id="toolGrid"></div>
+    </section>
+
+    <section class="kd-section">
+      <div class="kd-title">易混点对比</div>
+      <div class="kd-card" style="padding:0;overflow:hidden;">
+        <div class="cmp-wrap">
+          <table class="cmp-table">
+            <thead><tr><th>对比项</th><th>概念 A</th><th>概念 B</th><th>区分要点</th></tr></thead>
+            <tbody id="cmpBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="mnemonic" id="mnemonicBox"></div>
+
+    <section class="kd-grid2">
+      <div class="kd-card">
+        <h3>备考要点 <span class="kd-tag">高频考法</span></h3>
+        <ul class="exam-list" id="examList"></ul>
+      </div>
+      <div class="kd-card">
+        <h3>案例 / 论文运用</h3>
+        <p class="case-text" id="caseUse"></p>
+      </div>
+    </section>
+
+    <div class="domain-pager" id="domainPager"></div>
 
   </div>
 </main>
 
 <script src="data.js"></script>
+<script src="knowledge-data.js"></script>
 <script src="app.js"></script>
 <script>
 const AREA_DESC = {
@@ -196,45 +385,85 @@ function getArea() {
   const id = params.get('area');
   return domainMap[id] ? id : 'integration';
 }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderTabs(areaId) {
+  document.getElementById('areaTabs').innerHTML = DOMAINS.map(d =>
+    `<a class="area-tab${d.id === areaId ? ' active' : ''}" href="knowledge-detail.html?area=${d.id}"
+        ${d.id === areaId ? 'aria-current="page"' : ''}
+        style="${d.id === areaId ? `background:${AREA_HEX[d.id]};` : ''}">
+      <i style="${d.id === areaId ? 'opacity:1;' : `background:${AREA_HEX[d.id]};`}"></i>${d.name}
+    </a>`).join('');
+}
+
+function renderPager(idx) {
+  const prev = DOMAINS[idx - 1];
+  const next = DOMAINS[idx + 1];
+  document.getElementById('domainPager').innerHTML = `
+    ${prev ? `<a href="knowledge-detail.html?area=${prev.id}"><span class="pg-hint">← 上一领域</span><span class="pg-name">${prev.name}</span></a>` : '<div class="pg-placeholder"></div>'}
+    ${next ? `<a class="next" href="knowledge-detail.html?area=${next.id}"><span class="pg-hint">下一领域 →</span><span class="pg-name">${next.name}</span></a>` : '<div class="pg-placeholder"></div>'}`;
+}
 
 function render() {
   const areaId = getArea();
   const d = domainMap[areaId];
   const idx = DOMAINS.findIndex(x => x.id === areaId);
   const procs = PROCESSES.filter(p => p.domain === areaId);
+  const k = (typeof AREA_KNOWLEDGE !== 'undefined' && AREA_KNOWLEDGE[areaId]) || {
+    essence: AREA_DESC[areaId], flow: [], tools: [], compares: [], mnemonic: '', exams: [], caseUse: ''
+  };
 
   document.title = `${d.name} · 知识点详解`;
+  renderTabs(areaId);
+  renderPager(idx);
+
   const banner = document.getElementById('areaBanner');
   banner.style.setProperty('--area-color', AREA_HEX[areaId]);
   banner.innerHTML = `
     <span class="num">${String(idx + 1).padStart(2, '0')}</span>
     <h1>${d.name}</h1>
-    <p>${AREA_DESC[areaId]}</p>
+    <p>${k.essence || AREA_DESC[areaId]}</p>
     <div class="meta">
       <span class="badge" style="background:${AREA_HEX_BG[areaId]};color:${AREA_HEX[areaId]};">${procs.length} 个过程</span>
       ${PROCESS_GROUPS.filter(pg => procs.some(p => p.pg === pg)).map(pg =>
         `<span class="badge" style="background:#f1f3f5;color:#4b5563;">${pg}</span>`).join('')}
+      <span class="badge" style="background:#f1f3f5;color:#4b5563;">${k.tools.length} 项关键工具</span>
     </div>`;
 
+  // 领域主线
+  document.getElementById('flowSub').textContent = `共 ${k.flow.length} 步 · 按过程推进顺序`;
+  document.getElementById('flowLine').innerHTML = k.flow.length
+    ? k.flow.map((s, i) =>
+        `<span class="flow-step"><i>${i + 1}</i>${esc(s)}</span>` +
+        (i < k.flow.length - 1 ? '<span class="flow-arrow">→</span>' : '')).join('')
+    : '<span class="case-text">暂无主线数据</span>';
+
+  // 过程详解（按过程组）
+  document.getElementById('procSub').textContent = `${procs.length} 个过程 · 含完整 ITTO 与关键动作`;
   const container = document.getElementById('procGroups');
   container.innerHTML = PROCESS_GROUPS.map(pg => {
     const list = procs.filter(p => p.pg === pg);
     if (!list.length) return '';
     const cards = list.map(p => {
-      const subs = SUB_STEPS[p.id] || [];
+      const subs = (typeof SUB_STEPS !== 'undefined' && SUB_STEPS[p.id]) || [];
+      const chips = arr => (arr || []).map(x => `<span class="pi-chip">${esc(x)}</span>`).join('') || '<span class="pi-chip">—</span>';
       return `<div class="card proc-card">
         <div class="proc-head">
           <h3>${p.name}</h3>
           <span class="badge" style="background:#f1f3f5;color:#4b5563;">${pg}过程组</span>
+          <a class="proc-link" href="definitions.html#${p.id}" title="在十大管理定义中查看完整解释">定义速查 →</a>
         </div>
         <p class="proc-desc">${p.desc}</p>
-        <div class="proc-outputs">
-          <span class="out-label">核心产出</span>
-          ${p.outputs.map(o => `<span class="out-chip">${o}</span>`).join('')}
+        <div class="proc-itto">
+          <div class="pi-col pi-in"><b>⬇ 输入</b><div class="pi-chips">${chips(p.inputs)}</div></div>
+          <div class="pi-col pi-tool"><b>🔧 工具与技术</b><div class="pi-chips">${chips(p.tools)}</div></div>
+          <div class="pi-col pi-out"><b>⬆ 输出</b><div class="pi-chips">${chips(p.outputs)}</div></div>
         </div>
-        ${subs.length ? `<div class="proc-outputs" style="margin-top:8px;">
-          <span class="out-label">关键动作</span>
-          ${subs.map((s, i) => `<span class="out-chip">${i + 1}. ${s}</span>`).join('<span style="color:#cbd5e1;font-size:11px;">→</span>`)}
+        ${subs.length ? `<div class="proc-steps">
+          <span class="st-label">关键动作</span>
+          ${subs.map((s, i) => `<span class="proc-step">${i + 1}. ${esc(s)}</span>`).join('<span class="flow-arrow">→</span>')}
         </div>` : ''}
       </div>`;
     }).join('');
@@ -243,6 +472,32 @@ function render() {
       ${cards}
     </div>`;
   }).join('');
+
+  // 关键工具
+  document.getElementById('toolGrid').innerHTML = k.tools.length
+    ? k.tools.map(t => `<div class="tool-item"><b>${esc(t.name)}</b><span>${esc(t.desc)}</span></div>`).join('')
+    : '<div class="tool-item"><b>暂无</b><span>该领域以官方 ITTO 为准。</span></div>';
+
+  // 易混对比
+  document.getElementById('cmpBody').innerHTML = k.compares.length
+    ? k.compares.map(c => `<tr>
+        <td class="topic">${esc(c.topic)}</td>
+        <td>${esc(c.a)}</td>
+        <td>${esc(c.b)}</td>
+        <td class="diff">${esc(c.diff)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4">暂无对比数据</td></tr>';
+
+  // 口诀
+  document.getElementById('mnemonicBox').innerHTML = k.mnemonic
+    ? `<span class="mn-icon">🧠</span><div><b>记忆口诀</b>${esc(k.mnemonic)}</div>`
+    : '';
+
+  // 备考
+  document.getElementById('examList').innerHTML = k.exams.length
+    ? k.exams.map(x => `<li>${esc(x)}</li>`).join('')
+    : '<li>暂无</li>';
+  document.getElementById('caseUse').textContent = k.caseUse || '暂无';
 }
 
 render();

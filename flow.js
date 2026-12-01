@@ -87,7 +87,7 @@ function renderCanvas() {
     const count = PROCESSES.filter(p => p.pg === b.pg).length;
     const div = document.createElement('div');
     div.className = 'seq-band band-' + b.pg;
-    div.style.cssText = `top:${b.top}px;height:${b.h}px;`;
+    div.style.cssText = `top:${b.top}px;height:${b.h}px;left:12px;width:${LAYOUT.canvasW - 24}px;`;
     div.innerHTML = `<span class="seq-band-label">${b.pg}过程组 · ${count} 个过程</span>`;
     canvas.appendChild(div);
   });
@@ -98,11 +98,10 @@ function renderCanvas() {
   DOMAINS.forEach((d, i) => {
     const x = LAYOUT.colX[i];
     const cx = x + LAYOUT.nodeW / 2;
-    const count = PROCESSES.filter(p => p.domain === d.id).length;
     const head = document.createElement('div');
     head.className = 'seq-header';
     head.style.cssText = `left:${x}px;top:${LAYOUT.headerY}px;width:${LAYOUT.nodeW}px;height:${LAYOUT.headerH}px;--dom:${DOMAIN_HEX[d.id]};--dom-bg:${DOMAIN_HEX_BG[d.id]};`;
-    head.innerHTML = `<span class="seq-header-name">${d.name}</span><span class="seq-header-count">${count} 个过程</span>`;
+    head.innerHTML = `<span class="seq-header-name">${d.name}</span>`;
     headerLayer.appendChild(head);
 
     const life = document.createElement('div');
@@ -228,12 +227,32 @@ function renderList() {
     const p = processMap[pid];
     return `
     <div class="flow-list-card" data-idx="${i}">
-      <div class="card-head"><span class="card-num">${i + 1}</span><span class="card-title">${p.name}</span></div>
-      <div class="card-desc">${p.desc}</div>
+      <div class="card-head">
+        <span class="card-num">${i + 1}</span>
+        <span class="card-title">${p.name}</span>
+        <span class="card-caret" aria-hidden="true">⌄</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">${p.desc}</div>
+        <div class="card-itto">
+          <div class="ci ci-in"><b>输入</b>${p.inputs.join('、')}</div>
+          <div class="ci ci-tool"><b>工具与技术</b>${p.tools.join('、')}</div>
+          <div class="ci ci-out"><b>输出</b>${p.outputs.join('、')}</div>
+        </div>
+        <a class="card-def-link" href="definitions.html#${p.id}">查看完整定义 →</a>
+      </div>
     </div>`;
   }).join('');
   el.querySelectorAll('.flow-list-card').forEach(card => {
-    card.addEventListener('click', () => selectStep(parseInt(card.dataset.idx)));
+    card.querySelector('.card-def-link').addEventListener('click', e => e.stopPropagation());
+    card.addEventListener('click', () => {
+      const i = parseInt(card.dataset.idx);
+      const wasOpen = card.classList.contains('open');
+      el.querySelectorAll('.flow-list-card.open').forEach(c => c.classList.remove('open'));
+      if (!wasOpen) card.classList.add('open');
+      selectStep(i);
+      if (!wasOpen) card.classList.add('open');
+    });
   });
 }
 
@@ -277,7 +296,6 @@ function renderPanel() {
       </div>`;
     el.querySelectorAll('.search-hit-item').forEach(item =>
       item.addEventListener('click', () => selectStep(parseInt(item.dataset.idx))));
-    renderReqFloat('');
     return;
   }
 
@@ -288,14 +306,14 @@ function renderPanel() {
         <ul>
           <li><b>列 = 十大管理领域</b>，<b>横向大框 = 五大过程组</b>：每个子过程都放在"所属管理 × 所属过程组"的格子里，一眼看清归属。</li>
           <li><b>节点角标数字</b>为项目实际推进的调用顺序（共 49 个过程全部显示）。</li>
-          <li><b>点击任意子过程方框</b>：按它的输入文件溯源 —— 产出这些文件的过程会连一条线过来，<b>连线颜色 = 来源过程所属领域色</b>，线上标注<b>「序号·文件名」</b>；来源清单悬浮在<b>画布底部</b>，点击清单条目可<b>多选</b>，突出对应连线与来源子过程；鼠标悬停连线可查看来源过程全名；来源高亮、其余置灰；<b>再点一次取消</b>。</li>
-          <li><b>高频输入文件去重</b>：像"变更请求"这类被 4 个以上过程产出的文件，不再逐一画线，来源过程改用<b>橙色虚线框</b>标记，并在画布底部悬浮清单中聚合列出，避免连线爆炸。</li>
+          <li><b>点击任意子过程方框</b>：按它的输入文件溯源 —— 产出这些文件的过程会连一条线过来，<b>连线颜色 = 来源过程所属领域色</b>，线上标注<b>「序号·文件名」</b>；来源清单显示在<b>中间详情面板</b>，点击清单条目可<b>多选</b>，突出对应连线与来源子过程；鼠标悬停连线可查看来源过程全名；来源高亮、其余置灰；<b>再点一次取消</b>。</li>
+          <li><b>高频输入文件去重</b>：像"变更请求"这类被 4 个以上过程产出的文件，不再逐一画线，来源过程改用<b>橙色虚线框</b>标记，并在详情面板来源清单中聚合列出，避免连线爆炸。</li>
           <li><b>文件检索</b>：顶部输入【输入文件】/【输出文件】名称点「确定」→ 高亮所有使用 / 产出该文件的子过程（支持部分匹配，不画连线）；两者同时填写取交集。</li>
           <li><b>未选中时不显示任何连接线</b>，画面只保留矩阵布局。</li>
           <li><b>点击「下一步」</b>：按调用顺序逐个推进并自动溯源当前过程。</li>
+          <li><b>快捷键</b>：← / → 切换过程，Enter 下一步，Home 重置，Esc 取消选中与检索。</li>
         </ul>
       </div>`;
-    renderReqFloat('');
     return;
   }
 
@@ -319,7 +337,6 @@ function renderPanel() {
       <span class="req-check" data-orig="→">→</span>
       <div class="req-main">
         <div class="req-outs">${g.items.join('、')}</div>
-        <div class="req-src">来自 第${CALL_RANK[g.src] + 1}步 ${processMap[g.src].name}</div>
       </div>
     </div>`;
   }).join('');
@@ -333,8 +350,6 @@ function renderPanel() {
   const reqItems = groupsHtml + multiHtml ||
     '<div class="req-item src"><span class="req-check">○</span><div class="req-main"><div class="req-outs">无输入 —— 项目起点</div></div></div>';
 
-  const outChips = (p.outputs || []).map(o => `<span class="out-chip">${o}</span>`).join('');
-
   el.innerHTML = `
     <div class="panel-step" style="color:${color};">已选中 · 输入溯源 · 第 ${cur + 1} / ${CALL_ORDER.length} 个过程 · ${p.pg}过程组</div>
     <div class="panel-title">${p.name}</div>
@@ -342,34 +357,22 @@ function renderPanel() {
       <span class="badge" style="background:${DOMAIN_HEX_BG[p.domain]};color:${DOMAIN_HEX[p.domain]};">${d.name}</span>
       <span class="badge" style="background:#f1f5f9;color:${PG_COLOR[p.pg]};">${p.pg}过程组</span>
     </div>
-    <div class="panel-situation">${p.desc}</div>
-    <div class="panel-section">
-      <h4>本过程产出（供后续子过程使用）</h4>
-      <div class="panel-outputs">${outChips}</div>
+    <div class="panel-actions">
+      <a class="panel-def-link" href="definitions.html#${pid}">📖 查看完整定义</a>
+      <a class="panel-def-link" href="knowledge-detail.html?area=${p.domain}">🎓 本领域知识详解</a>
     </div>
+    <div class="panel-situation">${p.desc}</div>
     <div class="panel-section panel-itto">
       <h4>完整输入输出（ITTO）</h4>
       ${ittoCardHtml(p)}
+    </div>
+    <div class="panel-section">
+      <h4>输入来源（点击条目可多选溯源）</h4>
+      <div class="req-list two-col">${reqItems}</div>
     </div>`;
 
-  // 输入来源清单悬浮在画布底部，选中子过程后直接展示
-  renderReqFloat(reqItems);
-}
-
-/* 跟随选中节点的悬浮输入溯源清单：
-   · 仅选中子过程后显示，内容直接展开（无折叠标题）
-   · 条目可点击多选，突出对应连线与来源子过程（逻辑见 applyPick） */
-function renderReqFloat(reqItemsHtml) {
-  const float = document.getElementById('reqFloat');
-  if (!float) return;
-  if (!reqItemsHtml) {
-    float.hidden = true;
-    float.innerHTML = '';
-    return;
-  }
-  float.innerHTML = `<div class="req-list">${reqItemsHtml}</div>`;
-  float.hidden = false;
-  float.querySelectorAll('.req-item.pickable').forEach(item => {
+  // 输入来源清单显示在详情面板底部，两列排布，条目可点击多选
+  el.querySelectorAll('.req-item.pickable').forEach(item => {
     item.addEventListener('click', () => {
       const k = item.dataset.key;
       if (state.picked.has(k)) state.picked.delete(k);
@@ -378,12 +381,7 @@ function renderReqFloat(reqItemsHtml) {
     });
   });
   applyPick();
-  positionReqFloat();
 }
-
-/* 悬浮清单已改为画布底部固定横向悬浮条（定位由 flow.css .req-float 完成），
-   无需再跟随选中节点动态定位；保留函数以兼容滚动 / 缩放 / 渲染时的调用 */
-function positionReqFloat() {}
 
 /* 应用多选高亮：选中项 → 对应连线 / 来源节点突出，其余淡化；无选中 → 恢复 */
 function applyPick() {
@@ -435,7 +433,7 @@ function ittoCardHtml(p) {
   const block = (cls, icon, label, list) => `
     <div class="itto-block ${cls}">
       <div class="label">${icon}${label}<span class="itto-num">${(list || []).length}</span></div>
-      <ul>${(list || []).map(x => `<li>${x}</li>`).join('')}</ul>
+      <ul>${(list || []).map(x => ittoLiHtml(x)).join('')}</ul>
     </div>`;
   return `<div class="itto-card">
     <div class="itto-head">
@@ -450,10 +448,142 @@ function ittoCardHtml(p) {
   </div>`;
 }
 
+/* ITTO 子条目：命中【十大管理定义】数据（文件或工具解释）时渲染为可点击条目 */
+function escAttr(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function defResolvable(name) {
+  if (typeof DEF_FILE_INDEX !== 'undefined' && DEF_FILE_INDEX[name]) return true;
+  if (typeof TOOL_LEGENDS !== 'undefined' && TOOL_LEGENDS[name]) return true;
+  return false;
+}
+function ittoLiHtml(name) {
+  const safe = escAttr(name);
+  return defResolvable(name)
+    ? `<li class="def-clickable" data-def="${safe}" title="点击查看定义速查">${safe}</li>`
+    : `<li>${safe}</li>`;
+}
+
+/* ───────────────────────────────────────────────────
+   定义速查悬浮容器：点击 ITTO 子条目，在详情面板区域
+   弹出【十大管理定义】页面对应条目的右侧正文内容
+   ─────────────────────────────────────────────────── */
+let popoverName = null;
+
+/* 文件 / 过程条目正文（与 definitions.html renderEntry 同构，纵向堆叠） */
+function defEntryHtml(it) {
+  const d = domainMap[it.domain];
+  const badge = (text, bg, color) => `<span class="badge" style="background:${bg};color:${color};">${text}</span>`;
+  const kindBadge = it.kind === 'process'
+    ? badge('管理过程', '#f1f3f5', '#4b5563')
+    : badge('关键文件', '#fef3c7', '#92400e');
+  const fileCatBadge = it.kind === 'file'
+    ? (typeof DEF_PLAN_IDS !== 'undefined' && DEF_PLAN_IDS.indexOf(it.id) >= 0
+        ? badge('项目管理计划组成部分', '#dbeafe', '#1d4ed8')
+        : badge('项目文件', '#f1f5f9', '#475569'))
+    : '';
+  const domainBadge = d ? badge(d.name, d.bg, d.color) : '';
+  const pgBadge = it.pg ? badge(it.pg + '过程组', '#eef2ff', '#4338ca') : '';
+  return `
+    <div class="dp-head">
+      <div class="dp-badges">${kindBadge}${fileCatBadge}${domainBadge}${pgBadge}</div>
+      <h3>${escAttr(it.title)}</h3>
+      <button class="dp-close" title="关闭 (Esc)">×</button>
+    </div>
+    <div class="dp-block dp-plain">
+      <b>💬 大白话解释</b>
+      <p>${escAttr(it.plain)}</p>
+      <div class="dp-example"><b>🌰 现实举例：</b>${escAttr(it.example)}</div>
+    </div>
+    <div class="dp-block"><b>📖 官方定义</b><p>${escAttr(it.official)}</p></div>
+    <div class="dp-block dp-problem"><b>🎯 解决什么问题</b><p>${escAttr(it.problem)}</p></div>
+    ${it.sample ? `<div class="dp-block dp-sample"><b>📄 示例文件格式</b><div class="dp-sample-box">${it.sample}</div></div>` : ''}
+    <a class="dp-full" href="definitions.html#${it.id}">在「十大管理定义」中查看完整内容 →</a>`;
+}
+
+/* 工具 / 技术条目正文（与 definitions.html renderTool 同构） */
+function defToolHtml(name) {
+  const desc = TOOL_LEGENDS[name];
+  const isTool = (typeof TOOL_KIND !== 'undefined' && TOOL_KIND[name]) === 'tool';
+  const pids = (typeof TOOL_PROCESS_INDEX !== 'undefined' && TOOL_PROCESS_INDEX[name]) || [];
+  const usage = pids.map(pid => {
+    const p = processMap[pid];
+    return p ? `<a class="dp-proc-chip" href="definitions.html#${pid}">${escAttr(p.name)}</a>` : '';
+  }).join('');
+  return `
+    <div class="dp-head">
+      <div class="dp-badges">
+        ${isTool ? '<span class="badge" style="background:#e0f2fe;color:#0369a1;">🔧 工具 · 有形载体</span>'
+                 : '<span class="badge" style="background:#ede9fe;color:#6d28d9;">🧠 技术 · 方法技能</span>'}
+        <span class="badge" style="background:#f1f3f5;color:#4b5563;">${pids.length} 个过程使用</span>
+      </div>
+      <h3>${escAttr(name)}</h3>
+      <button class="dp-close" title="关闭 (Esc)">×</button>
+    </div>
+    <div class="dp-block dp-plain"><b>💬 它是什么</b><p>${escAttr(desc)}</p></div>
+    <div class="dp-block"><b>🧭 怎么区分</b>
+      <p>${isTool
+        ? '工具是有形的载体：软件系统、模板表格、图形清单、会议与招标等形式。判断口诀：<strong>能直接打开、填写、拿来用。</strong>'
+        : '技术是无形的做法：分析、估算、计算、评审、沟通的方法与技能。判断口诀：<strong>是一套怎么做的套路，照着步骤执行。</strong>'}</p>
+    </div>
+    ${pids.length ? `<div class="dp-block"><b>📍 在哪些过程中使用</b><div class="dp-proc-chips">${usage}</div></div>` : ''}
+    <a class="dp-full" href="definitions.html#tool-${encodeURIComponent(name)}">在「十大管理定义」中查看完整内容 →</a>`;
+}
+
+/* 按名称查找并返回正文 HTML；未命中定义返回 null */
+function defLookupHtml(name) {
+  const fid = (typeof DEF_FILE_INDEX !== 'undefined') ? DEF_FILE_INDEX[name] : null;
+  if (fid) {
+    const it = DEF_ITEMS.find(i => i.id === fid);
+    if (it) return defEntryHtml(it);
+  }
+  if (typeof TOOL_LEGENDS !== 'undefined' && TOOL_LEGENDS[name]) return defToolHtml(name);
+  return null;
+}
+
+function openDefPopover(name) {
+  const html = defLookupHtml(name);
+  if (!html) return;
+  const pop = document.getElementById('defPopover');
+  pop.innerHTML = html;
+  pop.hidden = false;
+  popoverName = name;
+  // 悬浮容器显示在右侧画布区域：水平居中偏左，加宽容器
+  const bodyEl = document.querySelector('.flow-body');
+  const area = document.querySelector('.flow-canvas-area');
+  const br = bodyEl.getBoundingClientRect(), ar = area.getBoundingClientRect();
+  const w = Math.min(820, Math.max(480, ar.width - 32));
+  const h = Math.min(680, ar.height - 32);
+  pop.style.left = Math.max(ar.left - br.left + 8,
+    ar.left - br.left + (ar.width - w) / 2 - 40) + 'px';
+  pop.style.top = (ar.top - br.top + (ar.height - h) / 2) + 'px';
+  pop.style.width = w + 'px';
+  pop.style.height = h + 'px';
+  pop.scrollTop = 0;
+  // 标记当前打开的条目
+  document.querySelectorAll('#flowPanel li.def-clickable').forEach(li =>
+    li.classList.toggle('dp-active', li.dataset.def === name));
+}
+
+function closeDefPopover() {
+  const pop = document.getElementById('defPopover');
+  if (pop.hidden) return;
+  pop.hidden = true;
+  pop.innerHTML = '';
+  popoverName = null;
+  document.querySelectorAll('#flowPanel li.def-clickable.dp-active').forEach(li => li.classList.remove('dp-active'));
+}
+
+function toggleDefPopover(name) {
+  if (popoverName === name) closeDefPopover();
+  else openDefPopover(name);
+}
+
 /* ───────────────────────────────────────────────────
    状态应用
    ─────────────────────────────────────────────────── */
 function applyStates() {
+  closeDefPopover();   // 切换选中 / 检索 / 重置时收起定义悬浮容器
   const cur = state.current;
   const pid = cur >= 0 ? CALL_ORDER[cur] : null;
   const srcSet = pid ? sourceProcIds(pid) : null;
@@ -635,7 +765,6 @@ function setScale(s) {
     wrap.scrollLeft = Math.max(0, cx * s - wrap.clientWidth / 2);
     wrap.scrollTop = Math.max(0, cy * s - wrap.clientHeight / 2);
   });
-  requestAnimationFrame(positionReqFloat);
   document.getElementById('zoomSlider').value = Math.round(s * 100);
   document.getElementById('zoomPct').textContent = Math.round(s * 100) + '%';
 }
@@ -707,6 +836,16 @@ function initFlow() {
   document.getElementById('btnSearchClear').addEventListener('click', () => {
     dropSearch(); applyStates(); renderPanel();
   });
+
+  // ITTO 子条目点击 → 弹出定义速查悬浮容器（事件委托，面板重渲染后仍有效）
+  document.getElementById('flowPanel').addEventListener('click', e => {
+    const li = e.target.closest('li.def-clickable');
+    if (li) toggleDefPopover(li.dataset.def);
+  });
+  document.getElementById('defPopover').addEventListener('click', e => {
+    if (e.target.closest('.dp-close')) closeDefPopover();
+  });
+  window.addEventListener('resize', closeDefPopover);
   ['inFileQuery', 'outFileQuery'].forEach(id => {
     document.getElementById(id).addEventListener('keydown', e => {
       if (e.key === 'Enter') runFileSearch();
@@ -718,12 +857,11 @@ function initFlow() {
   document.getElementById('zoomOut').addEventListener('click', () => setScale(state.scale - 0.1));
   document.getElementById('zoomFit').addEventListener('click', fitWidth);
   initCanvasDrag();
-  // 画布滚动 / 平滑跟随时，悬浮清单跟随选中节点移动
-  document.getElementById('canvasWrap').addEventListener('scroll', positionReqFloat, { passive: true });
 
   document.addEventListener('keydown', e => {
     if (['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === 'Escape') {
+      if (popoverName) { closeDefPopover(); return; }   // 优先关闭定义悬浮容器
       const had = state.search || state.current >= 0;
       dropSearch();
       clearPick();
@@ -743,8 +881,8 @@ function initFlow() {
     else if (e.code === 'Home') { reset(); }
   });
 
+  // 仅在首次进入时适应宽度；窗口尺寸变化不覆盖用户手动缩放
   fitWidth();
-  window.addEventListener('resize', fitWidth);
 }
 
 initFlow();
