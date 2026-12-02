@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>实施步骤 · 并行与串行</title>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="19759356-45c4-49e0-9a15-803e1634fa76"></script>
+<link rel="stylesheet" href="../css/styles.css">
+<style>
+  /* ── 实施步骤页专属 ── */
+
+  /* 正文与左侧菜单同层并列显示 */
+  .app-content { display: flex; align-items: flex-start; gap: 28px; padding: 0 24px; }
+  .content-inner { flex: 1; min-width: 0; max-width: 1440px; }
+
+  /* 左侧列 */
+  .side-col {
+    width: 680px; flex-shrink: 0;
+    position: sticky; top: 72px; align-self: flex-start;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .side-col > aside {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 14px 16px;
+  }
+  .side-menu { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+  .side-areas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+  .side-areas .sm-title { grid-column: 1 / -1; }
+  .sm-title {
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text-secondary); margin: 8px 4px 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sm-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .sm-title:first-child { margin-top: 0; }
+  .sm-nav { display: flex; flex-wrap: wrap; gap: 5px; }
+  .sm-nav a {
+    font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap;
+    padding: 5px 12px; border-radius: 99px; background: var(--bg);
+    border: 1px solid var(--border);
+    transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+  }
+  .sm-nav a:hover { background: #f3f4f6; color: var(--text); transform: translateY(-1px); }
+  .sm-nav a.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .sa-group {
+    padding: 10px 10px 12px;
+    background: transparent; border: 1px solid color-mix(in srgb, var(--kc) 30%, #fff); border-radius: 12px;
+    transition: opacity 0.15s, box-shadow 0.15s;
+  }
+  .sa-group.dim { opacity: 0.25; }
+  .sa-title { font-size: 12.5px; font-weight: 800; display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .sa-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--kc); flex-shrink: 0; }
+  .sa-title .cnt { margin-left: auto; font-size: 10px; font-weight: 700; color: var(--kc); background: #fff; border-radius: 99px; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--kc) 25%, #fff); }
+  .sa-items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; grid-auto-rows: 1fr; }
+  .sa-item {
+    font-size: 12.5px; font-weight: 600; color: var(--text); line-height: 1.5;
+    white-space: nowrap; overflow: hidden;
+    background: color-mix(in srgb, var(--kc) 6%, transparent); border-left: 3px solid var(--kc); border-radius: 7px;
+    padding: 7px 10px; box-shadow: var(--shadow);
+    display: flex; align-items: center;
+    height: 34px;
+    transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s, opacity 0.15s, background 0.15s;
+  }
+  .sa-item.hl-self {
+    background: var(--primary-bg); border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(31,41,55,.12); transform: translateY(-1px);
+  }
+  .sa-item.dim { opacity: 0.25; }
+
+  /* 全局波次徽章 */
+  .wave-badge { margin-left: auto; font-size: 10px; font-weight: 800; color: var(--primary); background: var(--primary-bg); border-radius: 99px; padding: 1px 8px; flex-shrink: 0; }
+  .pcard { transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s; }
+  .pcard:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .pcard.hl-self { border-color: var(--text); box-shadow: 0 0 0 2px rgba(31,41,55,.12); }
+
+  /* 窄屏时左侧菜单与正文纵向堆叠 */
+  @media (max-width: 1199px) {
+    .app-content { flex-direction: column; }
+    .side-col { width: auto; }
+    .side-menu { flex: 1; min-width: 220px; }
+    .side-areas { grid-template-columns: 1fr 1fr; }
+    .sm-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  }
+
+  /* 页面横幅 */
+  .page-hero {
+    background:
+      radial-gradient(800px 300px at 90% -10%, rgba(139,92,246,0.15), transparent 60%),
+      radial-gradient(600px 250px at 10% 0%, rgba(59,130,246,0.12), transparent 60%),
+      linear-gradient(135deg, #1e3a8a 0%, #1e40af 40%, var(--c-integration) 100%);
+    color: #fff; border-radius: var(--radius-lg); padding: 28px 30px; margin-bottom: 28px;
+    box-shadow: 0 12px 30px rgba(30,58,138,0.25);
+    position: relative; overflow: hidden;
+  }
+  .page-hero::after {
+    content: ""; position: absolute; bottom: -40px; right: -20px;
+    width: 200px; height: 200px; border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .page-hero h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .page-hero p { font-size: 14px; opacity: 0.92; margin-top: 8px; max-width: 720px; line-height: 1.7; }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .hero-stats span {
+    font-size: 12px; background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 99px; padding: 5px 14px; backdrop-filter: blur(4px);
+  }
+  .hero-stats b { font-weight: 800; margin-right: 3px; }
+
+  /* 阶段区块 */
+  .stage {
+    margin-bottom: 28px; scroll-margin-top: 70px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 22px 24px 16px; box-shadow: var(--shadow);
+  }
+  .stage-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .stage-num {
+    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--c-integration), var(--primary));
+    color: #fff; font-size: 20px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(59,130,246,0.3);
+  }
+  .stage-num.alt { background: linear-gradient(135deg, var(--c-quality), #d97706); box-shadow: 0 4px 10px rgba(245,158,11,0.3); }
+  .stage-num.gray { background: var(--text-secondary); box-shadow: 0 2px 6px rgba(107,114,128,0.2); }
+  .stage-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .stage-head .pg-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--primary); background: var(--primary-bg); border-radius: 99px; padding: 3px 11px; }
+  .stage-head p { font-size: 13.5px; color: var(--text-secondary); margin-top: 5px; max-width: 760px; line-height: 1.65; }
+  .flow-down { display: flex; justify-content: center; padding: 8px 0 16px; }
+
+  /* 并行带 */
+  .para-band {
+    border: 1.5px dashed var(--c-quality); border-radius: var(--radius);
+    background: rgba(245,158,11,0.03); padding: 18px 16px; position: relative; margin: 16px 0;
+  }
+  .band-label {
+    position: absolute; top: -11px; left: 16px; background: var(--surface);
+    padding: 0 12px; font-size: 11.5px; font-weight: 800; color: #b45309; letter-spacing: 0.03em;
+    border: 1px solid #fde68a; border-radius: 99px; line-height: 22px;
+  }
+  .para-note { font-size: 12.5px; color: var(--text-secondary); margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); line-height: 1.65; }
+
+  /* 过程卡片 */
+  .pcard {
+    background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--kc, var(--primary));
+    border-radius: var(--radius-sm); padding: 10px 14px; box-shadow: var(--shadow);
+  }
+  .pcard .pname { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .pcard .area {
+    font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px;
+    background: var(--kcbg, #f1f5f9); color: var(--kc, var(--text-secondary));
+  }
+  .pcard .out { font-size: 11.5px; color: var(--text-secondary); margin-top: 4px; }
+  .pcard .out em { font-style: normal; color: var(--primary); font-weight: 600; }
+  .pcard .dep, .pcard .loopdep {
+    display: inline-block; margin-top: 5px; font-size: 11px; line-height: 1.7;
+    border-radius: 99px; padding: 0 8px;
+  }
+  .pcard .dep { color: #b45309; border: 1px dashed var(--c-quality); }
+  .pcard .loopdep { color: var(--c-integration); border: 1px dashed var(--c-integration); }
+  .pcard.optional { border-style: dashed; opacity: 0.88; }
+  .badge-opt { font-size: 10px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+  .badge-hub { font-size: 10px; font-weight: 700; color: #fff; background: var(--primary); border-radius: 4px; padding: 1px 7px; }
+
+  /* 串行链 */
+  .chain { display: flex; flex-direction: column; }
+  .chain .link { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 4px 0; color: var(--primary); font-weight: 800; font-size: 14px; }
+  .chain .link small { font-size: 11px; color: var(--text-secondary); font-weight: 400; }
+
+  /* 网格与泳道 */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .lanes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .lane {
+    background: linear-gradient(180deg, var(--kcbg), rgba(255,255,255,0.8) 70px);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .lane h4 { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .lane h4 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--kc); }
+  .lane h4 .cnt { margin-left: auto; font-size: 10.5px; color: var(--text-secondary); font-weight: 500; }
+
+  /* 领域色快捷类 */
+  .k-int  { --kc: var(--c-integration); --kcbg: var(--c-integration-bg); }
+  .k-scope{ --kc: var(--c-scope);       --kcbg: var(--c-scope-bg); }
+  .k-sch  { --kc: var(--c-schedule);    --kcbg: var(--c-schedule-bg); }
+  .k-cost { --kc: var(--c-cost);        --kcbg: var(--c-cost-bg); }
+  .k-qual { --kc: var(--c-quality);     --kcbg: var(--c-quality-bg); }
+  .k-res  { --kc: var(--c-resource);    --kcbg: var(--c-resource-bg); }
+  .k-comm { --kc: var(--c-comm);        --kcbg: var(--c-comm-bg); }
+  .k-risk { --kc: var(--c-risk);        --kcbg: var(--c-risk-bg); }
+  .k-proc { --kc: var(--c-procurement); --kcbg: var(--c-procurement-bg); }
+  .k-stk  { --kc: var(--c-stakeholder); --kcbg: var(--c-stakeholder-bg); }
+
+  /* 提示条 */
+  .callout {
+    border-left: 3px solid var(--primary); background: var(--surface);
+    border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px;
+    margin: 16px 0; font-size: 13px; color: var(--text-secondary); line-height: 1.7; box-shadow: var(--shadow);
+  }
+  .callout b.t { display: block; color: var(--text); font-size: 13.5px; margin-bottom: 4px; }
+  .callout.warn { border-left-color: var(--c-quality); background: #fffbeb; }
+  .callout.loop { border-left-color: var(--c-integration); background: #f5f3ff; }
+  .callout mark.key { background: none; color: var(--primary); font-weight: 700; }
+
+  /* 悖论卡片 */
+  .paradox { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .px {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: var(--shadow);
+    transition: box-shadow 0.15s, transform 0.15s;
+  }
+  .px:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .px h4 { font-size: 13.5px; font-weight: 800; color: #b45309; margin-bottom: 10px; }
+  .px .vs { font-size: 12px; background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 10px; line-height: 1.65; border: 1px solid var(--border); }
+  .px .vs .cir { color: var(--c-integration); font-weight: 800; }
+  .px .fix { font-size: 12px; color: var(--text-secondary); line-height: 1.7; }
+  .px .fix b { color: var(--primary); }
+  .px.rule-card { border-style: dashed; background: #f5f3ff; }
+  .px.rule-card h4 { color: var(--c-integration); }
+
+  /* 总览表 */
+  .table-wrap { overflow-x: auto; overflow-y: auto; max-height: 600px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th { background: #f1f5f9; color: var(--text-secondary); text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 16px; border-top: 1px solid var(--border); vertical-align: top; line-height: 1.65; color: var(--text-secondary); }
+  td b { color: var(--text); }
+  tbody tr:nth-child(even) td { background: #fafbfd; }
+  tbody tr:hover td { background: #f8fafc; }
+  td .tag { font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 99px; white-space: nowrap; }
+  td .tag.s { color: var(--primary); background: var(--primary-bg); }
+  td .tag.p { color: #b45309; background: var(--c-quality-bg); }
+  td .tag.m { color: var(--c-integration); background: var(--c-integration-bg); }
+
+  .page-foot { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); line-height: 1.7; }
+
+  @media (max-width: 900px) {
+    .lanes, .grid2, .grid3, .paradox { grid-template-columns: 1fr; }
+    .stage-head h2 { font-size: 17px; }
+  }
+
+  /* ── ITTO 弹窗 ── */
+  .itto-overlay {
+    display: none; position: fixed; inset: 0; z-index: 9000;
+    background: rgba(15,23,42,0.5); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 24px;
+  }
+  .itto-overlay.active { display: flex; }
+  .itto-modal {
+    background: #fff; border-radius: 20px; box-shadow: 0 24px 64px rgba(0,0,0,0.25);
+    max-width: 680px; width: 100%; max-height: 85vh; overflow-y: auto;
+    padding: 26px 28px; position: relative;
+    animation: ittoIn 0.22s ease-out;
+  }
+  @keyframes ittoIn { from { opacity: 0; transform: translateY(20px) scale(0.96); } to { opacity: 1; transform: none; } }
+  .itto-modal .modal-close {
+    position: absolute; top: 16px; right: 18px; width: 32px; height: 32px;
+    border: none; background: #f1f5f9; border-radius: 50%; cursor: pointer;
+    font-size: 18px; color: #64748b; display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .itto-modal .modal-close:hover { background: #e2e8f0; color: #1e293b; }
+  .itto-modal .itto-card { border: none; box-shadow: none; padding: 0; margin: 0; }
+  .itto-modal .itto-head {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .itto-modal .itto-name { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+  .itto-modal .badge { font-size: 11px; font-weight: 700; padding: 3px 11px; border-radius: 99px; }
+  .itto-modal .itto-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .itto-modal .itto-block { border-radius: 12px; padding: 12px 14px 14px; border: 1px solid; border-top-width: 3px; }
+  .itto-modal .itto-block .label {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800;
+    letter-spacing: 0.03em; margin-bottom: 8px;
+  }
+  .itto-modal .itto-block .label svg { width: 14px; height: 14px; }
+  .itto-modal .itto-block .label .itto-num {
+    margin-left: 2px; min-width: 18px; padding: 0 6px; border-radius: 99px;
+    border: 1px solid currentColor; background: rgba(255,255,255,0.85);
+    font-size: 10.5px; font-weight: 800; line-height: 15px; text-align: center;
+  }
+  .itto-modal .itto-block ul { list-style: none; display: flex; flex-direction: column; gap: 5px; padding: 0; margin: 0; }
+  .itto-modal .itto-block li {
+    font-size: 12.5px; padding: 5px 10px; border-radius: 7px; line-height: 1.45;
+    background: #fff; border: 1px solid;
+  }
+  .itto-modal .ib-in { background: #f8fafc; border-color: #cbd5e1; border-top-color: #64748b; }
+  .itto-modal .ib-in .label { color: #475569; }
+  .itto-modal .ib-in li { border-color: #e2e8f0; color: #334155; }
+  .itto-modal .ib-tool { background: #eff6ff; border-color: #bfdbfe; border-top-color: #3b82f6; }
+  .itto-modal .ib-tool .label { color: #1d4ed8; }
+  .itto-modal .ib-tool li { border-color: #dbeafe; color: #1e40af; }
+  .itto-modal .ib-out { background: #f0fdf4; border-color: #bbf7d0; border-top-color: #10b981; }
+  .itto-modal .ib-out .label { color: #047857; }
+  .itto-modal .ib-out li { border-color: #d1fae5; color: #065f46; font-weight: 600; }
+
+  /* 过程卡片可点击提示 */
+  .pcard[data-proc] { cursor: pointer; position: relative; }
+  .pcard[data-proc]::after {
+    content: '点击查看 ITTO'; position: absolute; bottom: 4px; right: 8px;
+    font-size: 9.5px; color: var(--text-secondary); opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .pcard[data-proc]:hover::after { opacity: 0.7; }
+</style>
+</head>
+<body data-page="flow">
+
+<header class="app-topbar">
+  <a class="nav-brand" href="../index.html">
+    <span class="brand-mark">高</span>
+    <strong>高项学习</strong>
+  </a>
+  <nav class="nav-menu">
+    <a href="../index.html" data-nav="home" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      首页
+    </a>
+    <a href="panorama.html" data-nav="panorama" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      全景流程
+    </a>
+    <a href="process-flow.html" data-nav="flow" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
+      实施步骤
+    </a>
+    <a href="knowledge.html" data-nav="knowledge" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+      知识点详解
+    </a>
+    <a href="definitions.html" data-nav="definitions" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      十大管理定义
+    </a>
+  </nav>
+  <span class="topbar-tag">十大领域 · 五大过程组 · 49 个过程</span>
+</header>
+
+<main class="app-content">
+
+  <div class="side-col">
+    <aside class="side-menu" aria-label="页面导航">
+      <div class="sm-title">页面导航</div>
+      <nav class="sm-nav">
+        <a href="#s1">① 启动</a>
+        <a href="#s2">② 规划</a>
+        <a href="#s3">③ 执行</a>
+        <a href="#s4">④ 监控（全程）</a>
+        <a href="#s5">⑤ 收尾</a>
+      </nav>
+    </aside>
+
+    <aside class="side-areas" aria-label="十大领域子过程">
+      <div class="sm-title">十大领域 · 子过程</div>
+      <div class="sa-group k-int"><div class="sa-title"><span class="dot"></span>整合管理<span class="cnt">7</span></div><div class="sa-items"><span class="sa-item">制定项目章程</span><span class="sa-item">制定项目管理计划</span><span class="sa-item">指导与管理项目工作</span><span class="sa-item">管理项目知识</span><span class="sa-item">监督项目工作</span><span class="sa-item">实施整体变更控制</span><span class="sa-item">结束项目或阶段</span></div></div>
+      <div class="sa-group k-scope"><div class="sa-title"><span class="dot"></span>范围管理<span class="cnt">6</span></div><div class="sa-items"><span class="sa-item">规划范围管理</span><span class="sa-item">收集需求</span><span class="sa-item">定义范围</span><span class="sa-item">创建 WBS</span><span class="sa-item">确认范围</span><span class="sa-item">控制范围</span></div></div>
+      <div class="sa-group k-sch"><div class="sa-title"><span class="dot"></span>进度管理<span class="cnt">6</span></div><div class="sa-items"><span class="sa-item">规划进度管理</span><span class="sa-item">定义活动</span><span class="sa-item">排列活动顺序</span><span class="sa-item">估算活动持续时间</span><span class="sa-item">制定进度计划</span><span class="sa-item">控制进度</span></div></div>
+      <div class="sa-group k-cost"><div class="sa-title"><span class="dot"></span>成本管理<span class="cnt">4</span></div><div class="sa-items"><span class="sa-item">规划成本管理</span><span class="sa-item">估算成本</span><span class="sa-item">制定预算</span><span class="sa-item">控制成本</span></div></div>
+      <div class="sa-group k-qual"><div class="sa-title"><span class="dot"></span>质量管理<span class="cnt">3</span></div><div class="sa-items"><span class="sa-item">规划质量管理</span><span class="sa-item">管理质量</span><span class="sa-item">控制质量</span></div></div>
+      <div class="sa-group k-res"><div class="sa-title"><span class="dot"></span>资源管理<span class="cnt">6</span></div><div class="sa-items"><span class="sa-item">规划资源管理</span><span class="sa-item">估算活动资源</span><span class="sa-item">获取资源</span><span class="sa-item">建设团队</span><span class="sa-item">管理团队</span><span class="sa-item">控制资源</span></div></div>
+      <div class="sa-group k-comm"><div class="sa-title"><span class="dot"></span>沟通管理<span class="cnt">3</span></div><div class="sa-items"><span class="sa-item">规划沟通管理</span><span class="sa-item">管理沟通</span><span class="sa-item">监督沟通</span></div></div>
+      <div class="sa-group k-risk"><div class="sa-title"><span class="dot"></span>风险管理<span class="cnt">7</span></div><div class="sa-items"><span class="sa-item">规划风险管理</span><span class="sa-item">识别风险</span><span class="sa-item">实施定性风险分析</span><span class="sa-item">实施定量风险分析</span><span class="sa-item">规划风险应对</span><span class="sa-item">实施风险应对</span><span class="sa-item">监督风险</span></div></div>
+      <div class="sa-group k-proc"><div class="sa-title"><span class="dot"></span>采购管理<span class="cnt">3</span></div><div class="sa-items"><span class="sa-item">规划采购管理</span><span class="sa-item">实施采购</span><span class="sa-item">控制采购</span></div></div>
+      <div class="sa-group k-stk"><div class="sa-title"><span class="dot"></span>干系人管理<span class="cnt">4</span></div><div class="sa-items"><span class="sa-item">识别干系人</span><span class="sa-item">规划干系人参与</span><span class="sa-item">管理干系人参与</span><span class="sa-item">监督干系人参与</span></div></div>
+    </aside>
+  </div>
+
+  <div class="content-inner">
+
+    <div class="page-hero">
+      <h1>实施步骤 · 并行与串行</h1>
+      <p>49 个过程在五大过程组里谁先谁后、谁能并行。悬停任意过程卡片即可高亮该过程，并联动左侧菜单中对应的子过程。点击卡片可查看完整 ITTO。</p>
+      <div class="hero-stats">
+        <span><b>5</b>大过程组</span>
+        <span><b>10</b>大知识领域</span>
+        <span><b>49</b>个管理过程</span>
+        <span><b>W1–W20</b>执行波次</span>
+        <span><b>7</b>对依赖悖论</span>
+      </div>
+    </div>
+
+    <!-- ═══════════ ① 启动 ═══════════ -->
+    <section class="stage" id="s1">
+      <div class="stage-head">
+        <div class="stage-num">1</div>
+        <div>
+          <h2>启动阶段 <span class="pg-tag">INITIATING · 2 个过程</span></h2>
+          <p>项目整体管理的起点：先拿到"尚方宝剑"（章程），同时搞清楚"谁在乎这个项目"（干系人）。</p>
+        </div>
+      </div>
+      <div class="para-band">
+        <span class="band-label">∥ 并行开展（理论上章程在先，实务上几乎同时启动）</span>
+        <div class="grid2">
+          <div class="pcard k-int">
+            <div class="pname">制定项目章程 <span class="area">整合</span></div>
+            <div class="out">→ 输出：<em>项目章程</em>、假设日志</div>
+            <span class="dep">⇠ 依赖：商业论证、干系人的需求与期望（还没识别干系人，只能靠发起人提供）</span>
+          </div>
+          <div class="pcard k-stk">
+            <div class="pname">识别干系人 <span class="area">干系人</span></div>
+            <div class="out">→ 输出：<em>干系人登记册</em></div>
+            <span class="dep">⇠ 依赖：项目章程的高层级信息（章程没批，也只好边写章程边找人）</span>
+          </div>
+        </div>
+        <div class="para-note">这是全书出现的<b>第一对"互为输入"</b>：章程需要干系人诉求，识别干系人需要章程。PMBOK 的处理办法——两者并行、互相滚动更新，不纠结先后。</div>
+      </div>
+      <div class="flow-down"><svg width="22" height="34" viewBox="0 0 22 34"><path d="M11 0 v26 M4 22 l7 9 7-9" stroke="var(--primary)" stroke-width="2" fill="none"/></svg></div>
+    </section>
+
+    <!-- ═══════════ ② 规划 ═══════════ -->
+    <section class="stage" id="s2">
+      <div class="stage-head">
+        <div class="stage-num">2</div>
+        <div>
+          <h2>规划阶段 <span class="pg-tag">PLANNING · 24 个过程</span></h2>
+          <p>最复杂的阶段。总体逻辑：<b>先搭框架 → 十大领域并行细化（各泳道内部串行）→ 三大基准汇聚 → 整合成项目管理计划</b>。</p>
+        </div>
+      </div>
+
+      <div class="chain">
+        <div class="pcard k-int">
+          <div class="pname">第 2.0 步：制定项目管理计划（初稿） <span class="area">整合</span> <span class="badge-hub">枢纽</span></div>
+          <div class="out">→ 先产出计划的"骨架"与裁剪方式，作为下面所有规划过程的输入</div>
+        </div>
+        <div class="link">↓ <small>串行：骨架先行，各子计划依据统一格式与变更约定来编制</small></div>
+      </div>
+
+      <div class="para-band">
+        <span class="band-label">∥ 第 2.1 步：各知识领域「规划」过程并行开展（领域之间互不等待）</span>
+        <div class="lanes">
+
+          <div class="lane k-scope">
+            <h4><span class="dot"></span>范围管理 <span class="cnt">严格串行链 · 基准的源头</span></h4>
+            <div class="chain">
+              <div class="pcard k-scope"><div class="pname">规划范围管理 <span class="area">范围</span></div><div class="out">→ 范围管理计划、需求管理计划</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-scope"><div class="pname">收集需求 <span class="area">范围</span></div><div class="out">→ 需求文件、需求跟踪矩阵</div><span class="dep">⇠ 依赖：章程高层级需求 + 干系人登记册</span></div>
+              <div class="link">↓</div>
+              <div class="pcard k-scope"><div class="pname">定义范围 <span class="area">范围</span></div><div class="out">→ 项目范围说明书</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-scope"><div class="pname">创建 WBS <span class="area">范围</span></div><div class="out">⇒ <em>范围基准</em>（范围说明书 + WBS + WBS 词典）</div></div>
+            </div>
+          </div>
+
+          <div class="lane k-sch">
+            <h4><span class="dot"></span>进度管理 <span class="cnt">严格串行链 · 吃上游输出最多</span></h4>
+            <div class="chain">
+              <div class="pcard k-sch"><div class="pname">规划进度管理 <span class="area">进度</span></div><div class="out">→ 进度管理计划</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-sch"><div class="pname">定义活动 <span class="area">进度</span></div><div class="out">→ 活动清单</div><span class="dep">⇠ 依赖：范围基准（WBS 工作包再分解）</span></div>
+              <div class="link">↓</div>
+              <div class="pcard k-sch"><div class="pname">排列活动顺序 <span class="area">进度</span></div><div class="out">→ 项目进度网络图</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-sch"><div class="pname">估算活动持续时间 <span class="area">进度</span></div><div class="out">→ 持续时间估算</div><span class="dep">⇠ 依赖：活动资源估算（人多少、活快慢）</span></div>
+              <div class="link">↓</div>
+              <div class="pcard k-sch"><div class="pname">制定进度计划 <span class="area">进度</span></div><div class="out">⇒ <em>进度基准</em></div><span class="loopdep">↺ 被资源、风险、预算反复回写</span></div>
+            </div>
+          </div>
+
+          <div class="lane k-cost">
+            <h4><span class="dot"></span>成本管理 <span class="cnt">串行 · 紧跟进度与资源之后</span></h4>
+            <div class="chain">
+              <div class="pcard k-cost"><div class="pname">规划成本管理 <span class="area">成本</span></div><div class="out">→ 成本管理计划</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-cost"><div class="pname">估算成本 <span class="area">成本</span></div><div class="out">→ 活动成本估算</div><span class="dep">⇠ 依赖：资源估算 + 进度（单价 × 工期）</span></div>
+              <div class="link">↓</div>
+              <div class="pcard k-cost"><div class="pname">制定预算 <span class="area">成本</span></div><div class="out">⇒ <em>成本基准</em>（含应急储备）</div><span class="dep">⇠ 依赖：进度基准（按时间汇总成本）</span><span class="loopdep">↺ 应急储备来自风险定量分析</span></div>
+            </div>
+          </div>
+
+          <div class="lane k-risk">
+            <h4><span class="dot"></span>风险管理 <span class="cnt">串行链 + 定量可选</span></h4>
+            <div class="chain">
+              <div class="pcard k-risk"><div class="pname">规划风险管理 <span class="area">风险</span></div><div class="out">→ 风险管理计划</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-risk"><div class="pname">识别风险 <span class="area">风险</span></div><div class="out">→ 风险登记册（初版）</div><span class="dep">⇠ 依赖：范围 / 进度 / 成本等基准文件</span></div>
+              <div class="link">↓</div>
+              <div class="pcard k-risk"><div class="pname">实施定性风险分析 <span class="area">风险</span></div><div class="out">→ 风险优先级排序</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-risk optional"><div class="pname">实施定量风险分析 <span class="area">风险</span> <span class="badge-opt">小项目可省略</span></div><div class="out">→ 整体风险敞口、储备需求</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-risk"><div class="pname">规划风险应对 <span class="area">风险</span></div><div class="out">→ 风险应对 + 残余 / 次生风险</div><span class="loopdep">↺ 应对措施要回写进度与成本基准</span></div>
+            </div>
+          </div>
+
+          <div class="lane k-res">
+            <h4><span class="dot"></span>资源管理 <span class="cnt">与进度链咬合最紧</span></h4>
+            <div class="chain">
+              <div class="pcard k-res"><div class="pname">规划资源管理 <span class="area">资源</span></div><div class="out">→ 资源管理计划、团队章程</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-res"><div class="pname">估算活动资源 <span class="area">资源</span></div><div class="out">→ 资源需求</div><span class="dep">⇠ 依赖：活动清单（WBS 分解产物）</span><span class="loopdep">↺ 与「制定进度计划」互为输入、迭代</span></div>
+            </div>
+          </div>
+
+          <div class="lane k-qual">
+            <h4><span class="dot"></span>质量 / 沟通 / 采购 / 干系人 <span class="cnt">各仅 1 个规划过程，纯并行</span></h4>
+            <div class="chain">
+              <div class="pcard k-qual"><div class="pname">规划质量管理 <span class="area">质量</span></div><div class="out">→ 质量管理计划、测量指标</div></div>
+              <div class="link">↓</div>
+              <div class="pcard k-comm"><div class="pname">规划沟通管理 <span class="area">沟通</span></div><div class="out">→ 沟通管理计划</div><span class="dep">⇠ 依赖：干系人登记册的沟通需求分析</span></div>
+              <div class="link">↓</div>
+              <div class="pcard k-proc"><div class="pname">规划采购管理 <span class="area">采购</span></div><div class="out">→ 采购管理计划、采购 SOW</div><span class="dep">⇠ 依赖：范围基准（哪些工作包要外包）</span></div>
+              <div class="link">↓</div>
+              <div class="pcard k-stk"><div class="pname">规划干系人参与 <span class="area">干系人</span></div><div class="out">→ 干系人参与计划</div></div>
+            </div>
+          </div>
+
+        </div>
+        <div class="para-note">六大串行链 + 若干单点过程，<b>领域之间并行、领域之内串行</b>；但注意卡片上的琥珀色"⇠ 依赖"标签——跨领域的串行关系藏在并行带里。</div>
+      </div>
+
+      <div class="chain">
+        <div class="link">↓ <small>汇聚：三大基准（范围 / 进度 / 成本）+ 11 份子计划全部就绪</small></div>
+        <div class="pcard k-int">
+          <div class="pname">第 2.2 步：整合成完整的项目管理计划 <span class="area">整合</span></div>
+          <div class="out">→ 基准经批准冻结，项目从"纸面"转入"开工"</div>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <b class="t">规划阶段内部其实不是"一次排队走完"，而是多轮迭代</b>
+        进度 ↔ 资源、进度 ↔ 成本、风险应对 ↔ 基准，这三对都在规划期里反复对齐（详见第 ⑥ 节悖论专区）。PMBOK 给出的正式机制叫<mark class="key">渐进明细（Progressive Elaboration）</mark>。
+      </div>
+      <div class="flow-down"><svg width="22" height="34" viewBox="0 0 22 34"><path d="M11 0 v26 M4 22 l7 9 7-9" stroke="var(--primary)" stroke-width="2" fill="none"/></svg></div>
+    </section>
+
+    <!-- ═══════════ ③ 执行 ═══════════ -->
+    <section class="stage" id="s3">
+      <div class="stage-head">
+        <div class="stage-num">3</div>
+        <div>
+          <h2>执行阶段 <span class="pg-tag">EXECUTING · 10 个过程</span></h2>
+          <p>基准批准后，10 个执行过程<b>几乎全部并行</b>——它们共享同一时间窗，靠"指导与管理项目工作"这个枢纽串起交付物流。</p>
+        </div>
+      </div>
+      <div class="para-band">
+        <span class="band-label">∥ 10 个执行过程并行开展</span>
+        <div class="grid3">
+          <div class="pcard k-int"><div class="pname">指导与管理项目工作 <span class="area">整合</span> <span class="badge-hub">枢纽</span></div><div class="out">→ 可交付成果、工作绩效数据</div><span class="dep">⇠ 依赖：项目管理计划 + 批准的变更</span></div>
+          <div class="pcard k-int"><div class="pname">管理项目知识 <span class="area">整合</span></div><div class="out">→ 经验教训登记册</div></div>
+          <div class="pcard k-qual"><div class="pname">管理质量 <span class="area">质量</span></div><div class="out">→ 质量报告、测试与过程改进</div><span class="dep">⇠ 依赖：质量管理计划的测量指标</span></div>
+          <div class="pcard k-res"><div class="pname">获取资源 <span class="area">资源</span></div><div class="out">→ 物质资源、团队成员</div><span class="dep">⇠ 依赖：进度计划（何时要什么人 / 设备）</span></div>
+          <div class="pcard k-res"><div class="pname">建设团队 <span class="area">资源</span></div><div class="out">→ 团队能力提升</div></div>
+          <div class="pcard k-res"><div class="pname">管理团队 <span class="area">资源</span></div><div class="out">→ 问题处理、绩效反馈</div></div>
+          <div class="pcard k-comm"><div class="pname">管理沟通 <span class="area">沟通</span></div><div class="out">→ 项目信息按计划分发</div></div>
+          <div class="pcard k-risk"><div class="pname">实施风险应对 <span class="area">风险</span></div><div class="out">→ 既定应对措施落地</div><span class="dep">⇠ 依赖：规划风险应对的预案</span></div>
+          <div class="pcard k-proc"><div class="pname">实施采购 <span class="area">采购</span></div><div class="out">→ 选定的卖方、协议</div><span class="dep">⇠ 依赖：采购 SOW、招标文件</span></div>
+          <div class="pcard k-stk"><div class="pname">管理干系人参与 <span class="area">干系人</span></div><div class="out">→ 干系人期望管理</div></div>
+        </div>
+        <div class="para-note">执行阶段唯一的"内部小串行"：<b>获取资源 → 建设团队 → 管理团队</b>（人先到位，才能建设和管理）。其余过程之间没有硬先后。</div>
+      </div>
+      <div class="flow-down"><svg width="22" height="34" viewBox="0 0 22 34"><path d="M11 0 v26 M4 22 l7 9 7-9" stroke="var(--primary)" stroke-width="2" fill="none"/></svg></div>
+    </section>
+
+    <!-- ═══════════ ④ 监控 ═══════════ -->
+    <section class="stage" id="s4">
+      <div class="stage-head">
+        <div class="stage-num">4</div>
+        <div>
+          <h2>监控过程组 <span class="pg-tag">MONITORING &amp; CONTROLLING · 12 个过程</span></h2>
+          <p>严格说它<b>不是"第 4 步"</b>——从启动到收尾全程与执行并行运转。这里排在第 4 位，是因为它处理的主要对象（可交付成果、绩效数据）在执行阶段才大量产生。</p>
+        </div>
+      </div>
+      <div class="callout loop">
+        <b class="t">监控内部有一条常被考到的串行小链</b>
+        工作绩效<b>数据</b>（执行产出）→ 汇总为工作绩效<b>信息</b>（监控产出）→ 经整合分析形成工作绩效<b>报告</b> → 触发<b>实施整体变更控制</b> → 更新基准 → 回到各监控过程。
+      </div>
+      <div class="para-band">
+        <span class="band-label">∥ 12 个监控过程并行开展（各领域盯各领域的基准）</span>
+        <div class="grid3">
+          <div class="pcard k-int"><div class="pname">监督项目工作 <span class="area">整合</span></div><div class="out">→ 工作绩效报告、变更请求</div></div>
+          <div class="pcard k-int"><div class="pname">实施整体变更控制 <span class="area">整合</span> <span class="badge-hub">总闸门</span></div><div class="out">→ 批准的变更、基准更新</div><span class="dep">⇠ 依赖：已批准的三大基准（规划期产物）</span></div>
+          <div class="pcard k-qual"><div class="pname">控制质量 <span class="area">质量</span></div><div class="out">→ 核实的可交付成果</div><span class="dep">⇠ 依赖：执行产出的可交付成果</span></div>
+          <div class="pcard k-scope"><div class="pname">确认范围 <span class="area">范围</span></div><div class="out">→ 验收的可交付成果</div><span class="dep">⇠ 依赖：控制质量先"内部验收"，再交客户"外部验收"</span></div>
+          <div class="pcard k-scope"><div class="pname">控制范围 <span class="area">范围</span></div><div class="out">→ 防止范围蔓延</div></div>
+          <div class="pcard k-sch"><div class="pname">控制进度 <span class="area">进度</span></div><div class="out">→ 进度预测、纠偏</div></div>
+          <div class="pcard k-cost"><div class="pname">控制成本 <span class="area">成本</span></div><div class="out">→ 成本预测（挣值分析）</div></div>
+          <div class="pcard k-res"><div class="pname">控制资源 <span class="area">资源</span></div><div class="out">→ 资源使用情况监控</div></div>
+          <div class="pcard k-comm"><div class="pname">监督沟通 <span class="area">沟通</span></div><div class="out">→ 沟通效果监测</div></div>
+          <div class="pcard k-risk"><div class="pname">监督风险 <span class="area">风险</span></div><div class="out">→ 新风险、已关闭风险</div></div>
+          <div class="pcard k-proc"><div class="pname">控制采购 <span class="area">采购</span></div><div class="out">→ 合同履约监控、索赔管理</div></div>
+          <div class="pcard k-stk"><div class="pname">监督干系人参与 <span class="area">干系人</span></div><div class="out">→ 参与度监测与调整</div></div>
+        </div>
+        <div class="para-note">注意：<b>控制质量 → 确认范围</b> 是少数被明确规定先后的监控过程对——先自己查合格，再让甲方签收。</div>
+      </div>
+      <div class="flow-down"><svg width="22" height="34" viewBox="0 0 22 34"><path d="M11 0 v26 M4 22 l7 9 7-9" stroke="var(--primary)" stroke-width="2" fill="none"/></svg></div>
+    </section>
+
+    <!-- ═══════════ ⑤ 收尾 ═══════════ -->
+    <section class="stage" id="s5">
+      <div class="stage-head">
+        <div class="stage-num">5</div>
+        <div>
+          <h2>收尾阶段 <span class="pg-tag">CLOSING · 1 个过程</span></h2>
+          <p>所有可交付成果经"确认范围"验收后，走唯一的一个收尾过程。</p>
+        </div>
+      </div>
+      <div class="pcard k-int" style="max-width:560px">
+        <div class="pname">结束项目或阶段 <span class="area">整合</span></div>
+        <div class="out">→ 最终产品移交、经验教训总结、档案归档、资源释放</div>
+        <span class="dep">⇠ 依赖：验收的可交付成果（确认范围输出）+ 全部合同关闭（控制采购输出）</span>
+      </div>
+    </section>
+
+    <!-- ═══════════ ⑥ 悖论专区 ═══════════ -->
+    <section class="stage" id="s6">
+      <div class="stage-head">
+        <div class="stage-num alt">?</div>
+        <div>
+          <h2>「先有鸡还是先有蛋」依赖悖论专区</h2>
+          <p>核心问题：<b>是否存在某子过程需要另一子过程的输出，但后者尚未执行？</b>答案是——存在，共 7 组典型情况。PMBOK 从不否认循环，而是给出解法。</p>
+        </div>
+      </div>
+      <div class="paradox">
+        <div class="px">
+          <h4>① 项目管理计划 ↔ 各子计划</h4>
+          <div class="vs">制定项目管理计划 <span class="cir">⇄</span> 规划范围 / 进度 / 质量…管理（11 个子过程）<br>子计划以"项目管理计划"为输入，而项目管理计划又由子计划汇总而成</div>
+          <div class="fix"><b>解法：</b>先制定项目管理计划的初稿（方法论与裁剪），各子计划依此编制，最后再整合、批准、冻结——一轮"框架 → 细化 → 汇聚"。</div>
+        </div>
+        <div class="px">
+          <h4>② 制定进度计划 ↔ 估算活动资源</h4>
+          <div class="vs">进度需要资源可用性（谁来干、干多久） <span class="cir">⇄</span> 资源需求又取决于进度（何时需要）</div>
+          <div class="fix"><b>解法：</b>规划期内多次迭代对齐；近期详细排、远期粗略排（<b>滚动式规划</b>）。</div>
+        </div>
+        <div class="px">
+          <h4>③ 进度 / 成本基准 ↔ 规划风险应对</h4>
+          <div class="vs">识别风险需要基准文件 <span class="cir">⇄</span> 而应急储备、规避措施又必须写进进度和成本基准才算数</div>
+          <div class="fix"><b>解法：</b>基准"批准"之前留缓冲迭代——先出基准草案供风险分析，应对方案回写后再正式批准。</div>
+        </div>
+        <div class="px">
+          <h4>④ 收集需求 ↔ 定义范围</h4>
+          <div class="vs">定义范围需要需求文件 <span class="cir">⇄</span> 但需求越收越细，边界要靠范围说明书来框定</div>
+          <div class="fix"><b>解法：</b>渐进明细——需求以"高层级（章程）→ 详细（收集）→ 边界（范围）"三步收敛，而非一次收齐。</div>
+        </div>
+        <div class="px">
+          <h4>⑤ 实施采购 ↔ 范围 / 设计细化</h4>
+          <div class="vs">实施采购需要工作说明书（来自范围基准） <span class="cir">⇄</span> 但某些技术方案要等卖方投标后才能明确，反过来改变范围</div>
+          <div class="fix"><b>解法：</b>采用两阶段招标、成本加激励合同等灵活方式；采购引发的变更走整体变更控制。</div>
+        </div>
+        <div class="px">
+          <h4>⑥ 实施整体变更控制 ↔ 基准</h4>
+          <div class="vs">变更控制以"基准"为依据 <span class="cir">⇄</span> 可执行阶段一开始就有变更诉求，而基准要等规划全部批准才存在</div>
+          <div class="fix"><b>解法：</b>规划期未冻结前的调整不走正式变更流程，直接改计划文件；冻结之后一律走 CCB。</div>
+        </div>
+        <div class="px">
+          <h4>⑦ 控制质量 ↔ 确认范围 ↔ 交付</h4>
+          <div class="vs">确认范围需要"核实的可交付成果"（控制质量输出） <span class="cir">⇄</span> 但客户催验收时质量检查可能还没做完</div>
+          <div class="fix"><b>解法：</b>两者可交叉进行，但正式顺序是<b>先控制质量、后确认范围</b>；未通过质量检查的成果不得提交验收。</div>
+        </div>
+        <div class="px rule-card">
+          <h4>共同规律</h4>
+          <div class="fix" style="font-size:12.5px">所有悖论的解法归结为三个机制：<br><b>① 渐进明细</b>——先草案后批准；<br><b>② 迭代</b>——基准批准前允许来回改；<br><b>③ 整体变更控制</b>——批准之后一切改动走统一闸门。<br>记住这三条，49 个过程的任何"输入输出循环"都能解释。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ ⑦ 总览表 ═══════════ -->
+    <section class="stage" id="s7">
+      <div class="stage-head">
+        <div class="stage-num gray">Σ</div>
+        <div>
+          <h2>并行 / 串行总览表</h2>
+          <p>一张表回答"哪些并行、哪些串行"。</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>阶段</th><th>过程数</th><th>结构特征</th><th>必须串行的链</th><th>可并行的块</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b>① 启动</b></td><td>2</td>
+              <td><span class="tag p">∥ 并行</span></td>
+              <td>无硬性串行（互为输入，滚动进行）</td>
+              <td>制定章程 ∥ 识别干系人</td>
+            </tr>
+            <tr>
+              <td><b>② 规划</b></td><td>24</td>
+              <td><span class="tag p">∥ 领域间并行</span> <span class="tag s">↓ 领域内串行</span></td>
+              <td>范围链（4）· 进度链（5）· 成本链（3）· 风险链（5，定量可选）· 资源链（2）；跨域硬依赖：WBS → 定义活动 → … → 制定预算</td>
+              <td>10 个"规划 X 管理"几乎同时启动；质量 / 沟通 / 采购 / 干系人各仅 1 个过程，完全自由并行</td>
+            </tr>
+            <tr>
+              <td><b>③ 执行</b></td><td>10</td>
+              <td><span class="tag p">∥ 大并行</span></td>
+              <td>获取资源 → 建设团队 → 管理团队</td>
+              <td>其余 7 个过程全部并行，围绕"指导与管理项目工作"枢纽</td>
+            </tr>
+            <tr>
+              <td><b>④ 监控（全程）</b></td><td>12</td>
+              <td><span class="tag p">∥ 并行</span> <span class="tag m">↺ 与执行全程并行</span></td>
+              <td>控制质量 → 确认范围；数据 → 信息 → 报告 → 变更控制</td>
+              <td>12 个过程按领域各自并行；变更请求统一汇入整体变更控制</td>
+            </tr>
+            <tr>
+              <td><b>⑤ 收尾</b></td><td>1</td>
+              <td><span class="tag s">↓ 串行终点</span></td>
+              <td>必须在验收与合同关闭之后</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <b class="t">一句话记忆法</b>
+        <mark class="key">领域之间几乎都并行，领域之内基本都串行，跨领域依赖靠基准传递，循环矛盾靠迭代解决。</mark>
+      </div>
+    </section>
+
+    <div class="page-foot">
+      依据：PMI《项目管理知识体系指南（PMBOK® Guide）》第六版（49 个过程的 ITTO 与过程组划分）；软考《信息系统项目管理师教程》（第 4 版）中文标准术语。过程先后关系以输入输出推导为准，实务中各组织裁剪不同，本页呈现的是 PMBOK 的标准逻辑视图。
+    </div>
+
+  </div>
+</main>
+
+<!-- ITTO 弹窗 -->
+<div class="itto-overlay" id="ittoOverlay">
+  <div class="itto-modal" id="ittoModal">
+    <button class="modal-close" id="ittoClose">&times;</button>
+    <div id="ittoContent"></div>
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/app.js"></script>
+<script>
+/* 悬浮菜单滚动高亮（scroll-spy） */
+(function () {
+  var links = document.querySelectorAll('.sm-nav a');
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (l) { l.classList.remove('active'); });
+      if (byId[e.target.id]) byId[e.target.id].classList.add('active');
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('section.stage').forEach(function (s) { obs.observe(s); });
+})();
+
+/* ═══ 全局波次 + 悬停高亮自身并联动左侧菜单 ═══ */
+(function () {
+  /* 拓扑波次：同一波 = 可并行；依据 PMBOK 6th ITTO 推导 */
+  var WAVES = {
+    '制定项目章程':1, '识别干系人':1,
+    '制定项目管理计划':2,
+    '规划范围管理':3, '规划进度管理':3, '规划成本管理':3, '规划质量管理':3,
+    '规划资源管理':3, '规划沟通管理':3, '规划风险管理':3, '规划采购管理':3, '规划干系人参与':3,
+    '收集需求':4,
+    '定义范围':5,
+    '创建WBS':6,
+    '定义活动':7,
+    '排列活动顺序':8, '估算活动资源':8,
+    '估算活动持续时间':9, '识别风险':9,
+    '实施定性风险分析':10,
+    '实施定量风险分析':11, '制定进度计划':11,
+    '规划风险应对':12, '估算成本':12,
+    '制定预算':13,
+    '整合成完整的项目管理计划':14,
+    '指导与管理项目工作':15, '管理项目知识':15, '管理质量':15, '获取资源':15, '实施采购':15,
+    '管理沟通':15, '管理干系人参与':15, '实施风险应对':15,
+    '建设团队':16, '管理团队':16,
+    '监督项目工作':17, '控制范围':17, '控制进度':17, '控制成本':17, '控制质量':17,
+    '控制资源':17, '监督沟通':17, '监督风险':17, '控制采购':17, '监督干系人参与':17,
+    '确认范围':18,
+    '实施整体变更控制':19,
+    '结束项目或阶段':20
+  };
+  var names = Object.keys(WAVES).sort(function (a, b) { return b.length - a.length; });
+  var compact = {};
+  names.forEach(function (n) { compact[n.replace(/\s+/g, '')] = n; });
+
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.pcard'));
+  cards.forEach(function (c) {
+    var pn = c.querySelector('.pname');
+    if (!pn) return;
+    var t = pn.textContent.replace(/\s+/g, '');
+    var hit = null;
+    for (var i = 0; i < names.length; i++) {
+      if (t.indexOf(compact[names[i].replace(/\s+/g, '')]) >= 0) { hit = names[i]; break; }
+    }
+    if (!hit) return;
+    c.dataset.proc = hit;
+    c.dataset.wave = WAVES[hit];
+    var b = document.createElement('span');
+    b.className = 'wave-badge';
+    b.textContent = 'W' + WAVES[hit];
+    pn.appendChild(b);
+  });
+
+  /* 悬停高亮自身 + 联动左侧菜单对应子过程 */
+  var saMap = {};
+  document.querySelectorAll('.sa-item').forEach(function (el) {
+    saMap[el.textContent.replace(/\s+/g, '')] = el;
+  });
+
+  var saItems = document.querySelectorAll('.sa-item');
+  function highlight(name) {
+    cards.forEach(function (c) {
+      if (!c.dataset.proc) return;
+      c.classList.toggle('hl-self', c.dataset.proc === name);
+    });
+    var item = saMap[name.replace(/\s+/g, '')];
+    var group = item ? item.closest('.sa-group') : null;
+    document.querySelectorAll('.sa-group').forEach(function (g) {
+      g.classList.toggle('dim', group ? g !== group : false);
+    });
+    saItems.forEach(function (el) {
+      el.classList.toggle('hl-self', item ? el === item : false);
+      el.classList.toggle('dim', !!item && el !== item);
+    });
+  }
+  function clearAll() {
+    cards.forEach(function (c) { c.classList.remove('hl-self'); });
+    saItems.forEach(function (el) { el.classList.remove('hl-self', 'dim'); });
+    document.querySelectorAll('.sa-group.dim').forEach(function (g) { g.classList.remove('dim'); });
+  }
+  cards.forEach(function (c) {
+    if (!c.dataset.proc) return;
+    c.addEventListener('mouseenter', function () { highlight(c.dataset.proc); });
+    c.addEventListener('mouseleave', function () { clearAll(); });
+  });
+})();
+
+/* ═══ 点击过程卡片弹出完整 ITTO ═══ */
+(function () {
+  var DOMAIN_HEX = {
+    integration: '#8b5cf6', scope: '#3b82f6', schedule: '#06b6d4',
+    cost: '#10b981', quality: '#f97316', resource: '#ec4899',
+    comm: '#eab308', risk: '#ef4444', procurement: '#a16207', stakeholder: '#64748b'
+  };
+  var DOMAIN_HEX_BG = {
+    integration: '#ede9fe', scope: '#dbeafe', schedule: '#cffafe',
+    cost: '#d1fae5', quality: '#ffedd5', resource: '#fce7f3',
+    comm: '#fef9c3', risk: '#fee2e2', procurement: '#fef3c7', stakeholder: '#f1f5f9'
+  };
+  var DOMAIN_MAP = {};
+  DOMAINS.forEach(function (d) { DOMAIN_MAP[d.id] = d; });
+  var PROC_MAP = {};
+  PROCESSES.forEach(function (p) { PROC_MAP[p.name] = p; });
+  var NAME_ALIAS = { '监督项目工作': '监控项目工作' };
+
+  var ICONS = {
+    in:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
+    tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+    out:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>'
+  };
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); }
+
+  function block(cls, icon, label, list) {
+    return '<div class="itto-block ' + cls + '">' +
+      '<div class="label">' + icon + label + '<span class="itto-num">' + (list || []).length + '</span></div>' +
+      '<ul>' + (list || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+  }
+
+  function renderItto(p) {
+    var d = DOMAIN_MAP[p.domain];
+    return '<div class="itto-card">' +
+      '<div class="itto-head">' +
+        '<span class="itto-name">' + esc(p.name) + '</span>' +
+        '<span class="badge" style="background:' + DOMAIN_HEX_BG[p.domain] + ';color:' + DOMAIN_HEX[p.domain] + ';">属于' + d.name + '</span>' +
+      '</div>' +
+      '<div class="itto-grid">' +
+        block('ib-in', ICONS.in, '输入', p.inputs) +
+        block('ib-tool', ICONS.tool, '工具与技术', p.tools) +
+        block('ib-out', ICONS.out, '输出', p.outputs) +
+      '</div></div>';
+  }
+
+  var overlay = document.getElementById('ittoOverlay');
+  var content = document.getElementById('ittoContent');
+  var closeBtn = document.getElementById('ittoClose');
+
+  function openModal(procName) {
+    var p = PROC_MAP[procName] || PROC_MAP[NAME_ALIAS[procName]];
+    if (!p) return;
+    content.innerHTML = renderItto(p);
+    overlay.classList.add('active');
+  }
+  function closeModal() { overlay.classList.remove('active'); }
+
+  closeBtn.addEventListener('click', closeModal);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  document.querySelectorAll('.pcard[data-proc]').forEach(function (c) {
+    c.addEventListener('click', function () { openModal(c.dataset.proc); });
+  });
+})();
+</script>
+</body>
+</html>

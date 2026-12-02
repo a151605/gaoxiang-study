@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>知识详解 · 高项学习</title>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="19759356-45c4-49e0-9a15-803e1634fa76"></script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="../css/styles.css">
 <style>
   /* 知识详情页专属 */
+
+  /* 领域切换标签栏 */
   .area-tabs {
     position: sticky;
     top: 56px;
@@ -15,41 +17,44 @@
     display: flex;
     gap: 6px;
     overflow-x: auto;
-    padding: 10px 0 12px;
-    margin: -6px 0 16px;
+    padding: 12px 0 14px;
+    margin-bottom: 20px;
     background: var(--bg);
     scrollbar-width: thin;
   }
-  .area-tabs::-webkit-scrollbar { height: 6px; }
+  .area-tabs::-webkit-scrollbar { height: 5px; }
   .area-tabs::-webkit-scrollbar-thumb { background: #d7dce3; border-radius: 99px; }
   .area-tab {
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 13px;
+    padding: 7px 14px;
     border-radius: 99px;
     border: 1px solid var(--border);
-    background: #fff;
+    background: var(--surface);
     font-size: 12.5px;
+    font-weight: 500;
     color: var(--text-secondary);
-    transition: border-color 0.12s, color 0.12s, background 0.12s, transform 0.12s;
+    transition: border-color 0.15s, color 0.15s, background 0.15s, transform 0.15s, box-shadow 0.15s;
   }
-  .area-tab:hover { border-color: #cbd5e1; color: var(--text); transform: translateY(-1px); }
+  .area-tab:hover { border-color: #cbd5e1; color: var(--text); transform: translateY(-1px); box-shadow: var(--shadow); }
   .area-tab i {
     width: 7px; height: 7px; border-radius: 50%;
     background: currentColor; opacity: 0.55; font-style: normal;
   }
-  .area-tab.active { color: #fff; border-color: transparent; font-weight: 700; }
+  .area-tab.active { color: #fff; border-color: transparent; font-weight: 700; box-shadow: var(--shadow-md); }
 
+  /* 领域横幅 */
   .area-banner {
     border-radius: var(--radius-lg);
-    padding: 26px 30px;
-    margin-bottom: 22px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
     border: 1px solid var(--border);
     background: var(--surface);
     position: relative;
     overflow: hidden;
+    box-shadow: var(--shadow);
   }
   .area-banner::before {
     content: "";
@@ -58,31 +63,48 @@
     width: 6px;
     background: var(--area-color, var(--primary));
   }
+  .area-banner::after {
+    content: "";
+    position: absolute;
+    top: 0; right: 0;
+    width: 260px; height: 100%;
+    background: linear-gradient(120deg, transparent, color-mix(in srgb, var(--area-color, var(--primary)) 6%, transparent));
+    pointer-events: none;
+  }
   .area-banner .num {
     position: absolute;
-    right: 24px;
-    top: 6px;
-    font-size: 72px;
-    font-weight: 800;
-    opacity: 0.08;
+    right: 28px;
+    top: 8px;
+    font-size: 80px;
+    font-weight: 900;
+    opacity: 0.06;
     letter-spacing: -0.04em;
+    color: var(--area-color, var(--primary));
   }
-  .area-banner h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
-  .area-banner p { font-size: 13.5px; color: var(--text-secondary); margin-top: 8px; max-width: 760px; line-height: 1.7; }
-  .area-banner .meta { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .area-banner h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .area-banner p { font-size: 14px; color: var(--text-secondary); margin-top: 8px; max-width: 760px; line-height: 1.7; }
+  .area-banner .meta { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 
-  .kd-section { margin-bottom: 24px; }
+  /* 区域标题 */
+  .kd-section { margin-bottom: 28px; }
   .kd-title {
-    font-size: 16px; font-weight: 800;
-    margin-bottom: 12px;
-    display: flex; align-items: baseline; gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
-  .kd-title .kd-sub { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+  .kd-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .kd-title .kd-sub { font-size: 12px; font-weight: 500; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
 
   /* 领域主线 */
   .flow-line {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-    padding: 14px 16px;
+    padding: 16px 18px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -90,156 +112,171 @@
   }
   .flow-step {
     display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12.5px; padding: 5px 11px 5px 7px;
+    font-size: 12.5px; padding: 5px 12px 5px 7px;
     border-radius: 99px;
     border: 1px solid var(--border);
     background: #fafbfc;
+    font-weight: 500;
   }
   .flow-step i {
-    font-style: normal; width: 16px; height: 16px; border-radius: 50%;
+    font-style: normal; width: 18px; height: 18px; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
     font-size: 10px; font-weight: 800;
-    background: var(--primary-bg); color: var(--primary);
+    background: var(--area-step-bg, var(--primary-bg)); color: var(--area-step-color, var(--primary));
   }
-  .flow-arrow { color: #cbd5e1; font-size: 12px; }
+  .flow-arrow { color: #cbd5e1; font-size: 13px; font-weight: 700; }
 
   /* 过程组与过程卡 */
-  .proc-group { margin-bottom: 20px; }
+  .proc-group { margin-bottom: 22px; }
   .proc-group-title {
-    font-size: 12px; font-weight: 700;
-    letter-spacing: 0.06em;
+    font-size: 12.5px; font-weight: 700;
+    letter-spacing: 0.04em;
     color: var(--text-secondary);
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     display: flex; align-items: center; gap: 8px;
   }
-  .proc-group-title .pg-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .proc-group-title .pg-dot { width: 8px; height: 8px; border-radius: 50%; }
 
-  .proc-card { padding: 16px 18px; margin-bottom: 10px; }
+  .proc-card { padding: 18px 20px; margin-bottom: 12px; border-left-width: 3px; }
   .proc-card .proc-head {
     display: flex; align-items: center; gap: 10px;
     flex-wrap: wrap; margin-bottom: 8px;
   }
-  .proc-card h3 { font-size: 15.5px; font-weight: 700; }
+  .proc-card h3 { font-size: 16px; font-weight: 700; }
   .proc-card .proc-link {
     margin-left: auto;
     font-size: 12px; font-weight: 600;
     color: var(--primary);
-    padding: 3px 9px;
+    padding: 4px 10px;
     border-radius: 99px;
     background: var(--primary-bg);
-    transition: background 0.12s, color 0.12s;
+    transition: background 0.15s, color 0.15s;
   }
   .proc-card .proc-link:hover { background: var(--primary); color: #fff; }
-  .proc-card .proc-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 10px; }
+  .proc-card .proc-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 12px; }
 
+  /* ITTO 三列展示 */
   .proc-itto {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-    margin-top: 10px; padding-top: 10px;
+    margin-top: 12px; padding-top: 12px;
     border-top: 1px dashed var(--border);
   }
-  .pi-col b { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 5px; }
+  .pi-col b { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 6px; }
   .pi-in b { color: #475569; }
-  .pi-tool b { color: #92400e; }
+  .pi-tool b { color: #1d4ed8; }
   .pi-out b { color: #047857; }
   .pi-chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .pi-chip {
-    font-size: 11px; padding: 2px 7px;
-    border-radius: 5px; border: 1px solid var(--border);
+    font-size: 11px; padding: 3px 8px;
+    border-radius: 6px; border: 1px solid var(--border);
     background: #f8fafc; color: var(--text-secondary);
     line-height: 1.5;
   }
-  .pi-tool .pi-chip { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+  .pi-tool .pi-chip { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
   .pi-out .pi-chip { background: #f0fdf4; border-color: #bbf7d0; color: #065f46; font-weight: 600; }
 
-  .proc-steps { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  /* 关键动作步骤 */
+  .proc-steps { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
   .proc-steps .st-label { font-size: 11px; font-weight: 700; color: var(--text-secondary); margin-right: 2px; }
   .proc-step {
-    font-size: 11.5px; padding: 3px 9px;
+    font-size: 11.5px; padding: 3px 10px;
     border-radius: 99px; border: 1px solid var(--border);
     background: #fafbfc; color: var(--text);
   }
 
-  /* 工具 / 对比 / 口诀 / 备考 */
+  /* 通用内容卡片 */
   .kd-card {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
     box-shadow: var(--shadow);
-    padding: 16px 18px;
+    padding: 18px 20px;
     margin-bottom: 16px;
   }
   .kd-card h3 {
-    font-size: 13.5px; font-weight: 800;
-    margin-bottom: 12px;
-    display: flex; align-items: center; gap: 7px;
+    font-size: 14px; font-weight: 800;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
   }
   .kd-card h3 .kd-tag {
     margin-left: auto;
     font-size: 10.5px; font-weight: 600;
     color: var(--text-secondary);
-    background: #f1f3f5; border-radius: 99px; padding: 1px 8px;
+    background: #f1f3f5; border-radius: 99px; padding: 2px 9px;
   }
-  .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+  /* 工具网格 */
+  .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .tool-item {
     border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 11px 13px; background: #fafbfc;
+    padding: 14px 16px; background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
   }
-  .tool-item b { display: block; font-size: 12.5px; margin-bottom: 4px; }
-  .tool-item span { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+  .tool-item:hover { border-color: #d1d5db; box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .tool-item b { display: block; font-size: 13px; margin-bottom: 5px; }
+  .tool-item span { font-size: 12.5px; color: var(--text-secondary); line-height: 1.65; }
 
+  /* 对比表 */
   .cmp-wrap { overflow-x: auto; }
   .cmp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.6; }
   .cmp-table th, .cmp-table td {
     border: 1px solid var(--border);
-    padding: 8px 10px;
+    padding: 10px 12px;
     text-align: left; vertical-align: top;
   }
-  .cmp-table th { background: #eef2f7; font-weight: 700; white-space: nowrap; }
+  .cmp-table th { background: #f1f5f9; font-weight: 700; white-space: nowrap; }
   .cmp-table td.topic { font-weight: 700; background: #fafbfc; white-space: nowrap; }
   .cmp-table td.diff { color: #1e40af; background: #f8fbff; }
 
+  /* 口诀 */
   .mnemonic {
     display: flex; gap: 12px; align-items: flex-start;
-    padding: 15px 18px;
+    padding: 16px 20px;
     border-radius: var(--radius);
     background: #fffbeb;
     border: 1px solid #fde68a;
     color: #92400e;
     font-size: 13.5px; line-height: 1.75;
-    margin-bottom: 16px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
   }
-  .mnemonic .mn-icon { font-size: 20px; line-height: 1.2; }
+  .mnemonic .mn-icon { font-size: 22px; line-height: 1.2; }
   .mnemonic b { display: block; font-size: 12px; letter-spacing: 0.06em; margin-bottom: 3px; color: #b45309; }
 
-  .kd-grid2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+  /* 备考 + 案例双栏 */
+  .kd-grid2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 28px; }
   .exam-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
   .exam-list li {
     position: relative;
-    padding-left: 20px;
-    font-size: 12.5px; line-height: 1.65;
+    padding-left: 22px;
+    font-size: 12.5px; line-height: 1.7;
     color: var(--text-secondary);
   }
   .exam-list li::before {
-    content: "✓"; position: absolute; left: 0; top: 0;
+    content: "\2713"; position: absolute; left: 0; top: 0;
     color: #10b981; font-weight: 800;
   }
   .case-text { font-size: 13px; line-height: 1.8; color: var(--text-secondary); }
 
-  .domain-pager { display: flex; gap: 10px; margin-top: 8px; }
+  /* 领域翻页 */
+  .domain-pager { display: flex; gap: 12px; margin-top: 8px; }
   .domain-pager a {
     flex: 1;
-    display: flex; flex-direction: column; gap: 3px;
-    padding: 13px 16px;
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 16px 18px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
+    box-shadow: var(--shadow);
     transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
   }
-  .domain-pager a:hover { border-color: var(--primary); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .domain-pager a:hover { border-color: var(--primary); box-shadow: var(--shadow-md); transform: translateY(-2px); }
   .domain-pager a.next { text-align: right; align-items: flex-end; }
   .domain-pager .pg-hint { font-size: 10.5px; color: var(--text-secondary); }
-  .domain-pager .pg-name { font-size: 13.5px; font-weight: 700; }
+  .domain-pager .pg-name { font-size: 14px; font-weight: 700; }
   .domain-pager .pg-placeholder { flex: 1; }
+
   .back-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
   .back-row .spacer { flex: 1; }
 
@@ -247,7 +284,7 @@
     .area-tabs { top: 56px; }
     .proc-itto { grid-template-columns: 1fr; }
     .tool-grid, .kd-grid2 { grid-template-columns: 1fr; }
-    .area-banner { padding: 22px 20px; }
+    .area-banner { padding: 24px 22px; }
   }
   @media (max-width: 560px) {
     .proc-card .proc-link { margin-left: 0; }
@@ -259,18 +296,22 @@
 <body data-page="knowledge">
 
 <header class="app-topbar">
-  <a class="nav-brand" href="index.html">
+  <a class="nav-brand" href="../index.html">
     <span class="brand-mark">高</span>
     <strong>高项学习</strong>
   </a>
   <nav class="nav-menu">
-    <a href="index.html" data-nav="home" class="nav-item">
+    <a href="../index.html" data-nav="home" class="nav-item">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       首页
     </a>
     <a href="panorama.html" data-nav="panorama" class="nav-item">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
       全景流程
+    </a>
+    <a href="process-flow.html" data-nav="flow" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
+      实施步骤
     </a>
     <a href="knowledge.html" data-nav="knowledge" class="nav-item">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
@@ -352,9 +393,9 @@
   </div>
 </main>
 
-<script src="data.js"></script>
-<script src="knowledge-data.js"></script>
-<script src="app.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/knowledge-data.js"></script>
+<script src="../js/app.js"></script>
 <script>
 const AREA_DESC = {
   integration: '贯穿项目全程、统一协调各领域，是项目经理的"总指挥"职能。',
@@ -403,8 +444,8 @@ function renderPager(idx) {
   const prev = DOMAINS[idx - 1];
   const next = DOMAINS[idx + 1];
   document.getElementById('domainPager').innerHTML = `
-    ${prev ? `<a href="knowledge-detail.html?area=${prev.id}"><span class="pg-hint">← 上一领域</span><span class="pg-name">${prev.name}</span></a>` : '<div class="pg-placeholder"></div>'}
-    ${next ? `<a class="next" href="knowledge-detail.html?area=${next.id}"><span class="pg-hint">下一领域 →</span><span class="pg-name">${next.name}</span></a>` : '<div class="pg-placeholder"></div>'}`;
+    ${prev ? `<a href="knowledge-detail.html?area=${prev.id}"><span class="pg-hint">\u2190 上一领域</span><span class="pg-name">${prev.name}</span></a>` : '<div class="pg-placeholder"></div>'}
+    ${next ? `<a class="next" href="knowledge-detail.html?area=${next.id}"><span class="pg-hint">下一领域 \u2192</span><span class="pg-name">${next.name}</span></a>` : '<div class="pg-placeholder"></div>'}`;
 }
 
 function render() {
@@ -435,10 +476,13 @@ function render() {
 
   // 领域主线
   document.getElementById('flowSub').textContent = `共 ${k.flow.length} 步 · 按过程推进顺序`;
-  document.getElementById('flowLine').innerHTML = k.flow.length
+  const flowLine = document.getElementById('flowLine');
+  flowLine.style.setProperty('--area-step-bg', AREA_HEX_BG[areaId]);
+  flowLine.style.setProperty('--area-step-color', AREA_HEX[areaId]);
+  flowLine.innerHTML = k.flow.length
     ? k.flow.map((s, i) =>
         `<span class="flow-step"><i>${i + 1}</i>${esc(s)}</span>` +
-        (i < k.flow.length - 1 ? '<span class="flow-arrow">→</span>' : '')).join('')
+        (i < k.flow.length - 1 ? '<span class="flow-arrow">\u2192</span>' : '')).join('')
     : '<span class="case-text">暂无主线数据</span>';
 
   // 过程详解（按过程组）
@@ -449,22 +493,22 @@ function render() {
     if (!list.length) return '';
     const cards = list.map(p => {
       const subs = (typeof SUB_STEPS !== 'undefined' && SUB_STEPS[p.id]) || [];
-      const chips = arr => (arr || []).map(x => `<span class="pi-chip">${esc(x)}</span>`).join('') || '<span class="pi-chip">—</span>';
-      return `<div class="card proc-card">
+      const chips = arr => (arr || []).map(x => `<span class="pi-chip">${esc(x)}</span>`).join('') || '<span class="pi-chip">\u2014</span>';
+      return `<div class="card proc-card" style="border-left-color:${AREA_HEX[areaId]};">
         <div class="proc-head">
           <h3>${p.name}</h3>
           <span class="badge" style="background:#f1f3f5;color:#4b5563;">${pg}过程组</span>
-          <a class="proc-link" href="definitions.html#${p.id}" title="在十大管理定义中查看完整解释">定义速查 →</a>
+          <a class="proc-link" href="definitions.html#${p.id}" title="在十大管理定义中查看完整解释">定义速查 \u2192</a>
         </div>
         <p class="proc-desc">${p.desc}</p>
         <div class="proc-itto">
-          <div class="pi-col pi-in"><b>⬇ 输入</b><div class="pi-chips">${chips(p.inputs)}</div></div>
-          <div class="pi-col pi-tool"><b>🔧 工具与技术</b><div class="pi-chips">${chips(p.tools)}</div></div>
-          <div class="pi-col pi-out"><b>⬆ 输出</b><div class="pi-chips">${chips(p.outputs)}</div></div>
+          <div class="pi-col pi-in"><b>\u2B07 输入</b><div class="pi-chips">${chips(p.inputs)}</div></div>
+          <div class="pi-col pi-tool"><b>\uD83D\uDD27 工具与技术</b><div class="pi-chips">${chips(p.tools)}</div></div>
+          <div class="pi-col pi-out"><b>\u2B06 输出</b><div class="pi-chips">${chips(p.outputs)}</div></div>
         </div>
         ${subs.length ? `<div class="proc-steps">
           <span class="st-label">关键动作</span>
-          ${subs.map((s, i) => `<span class="proc-step">${i + 1}. ${esc(s)}</span>`).join('<span class="flow-arrow">→</span>')}
+          ${subs.map((s, i) => `<span class="proc-step">${i + 1}. ${esc(s)}</span>`).join('<span class="flow-arrow">\u2192</span>')}
         </div>` : ''}
       </div>`;
     }).join('');
@@ -491,7 +535,7 @@ function render() {
 
   // 口诀
   document.getElementById('mnemonicBox').innerHTML = k.mnemonic
-    ? `<span class="mn-icon">🧠</span><div><b>记忆口诀</b>${esc(k.mnemonic)}</div>`
+    ? `<span class="mn-icon">\uD83E\uDDE0</span><div><b>记忆口诀</b>${esc(k.mnemonic)}</div>`
     : '';
 
   // 备考

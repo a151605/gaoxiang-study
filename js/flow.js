@@ -196,29 +196,6 @@ function updatePgIndicator() {
 }
 
 /* ───────────────────────────────────────────────────
-   左侧步骤清单（49 个过程，按调用顺序）
-   ─────────────────────────────────────────────────── */
-function renderLogList() {
-  const el = document.getElementById('flowLogList');
-  el.innerHTML = CALL_ORDER.map((pid, i) => {
-    const p = processMap[pid];
-    const d = domainMap[p.domain];
-    return `
-    <div class="log-item" data-idx="${i}">
-      <span class="log-num">${i + 1}</span>
-      <span class="log-main">
-        <div class="log-title">${p.name}</div>
-        <div class="log-pg">${p.pg} · ${d.short}</div>
-      </span>
-      <span class="log-state"></span>
-    </div>`;
-  }).join('');
-  el.querySelectorAll('.log-item').forEach(item => {
-    item.addEventListener('click', () => selectStep(parseInt(item.dataset.idx)));
-  });
-}
-
-/* ───────────────────────────────────────────────────
    移动端步骤列表
    ─────────────────────────────────────────────────── */
 function renderList() {
@@ -624,20 +601,6 @@ function applyStates() {
   renderEdges(pid);
   updatePgIndicator();
 
-  document.querySelectorAll('.log-item').forEach(item => {
-    const i = parseInt(item.dataset.idx);
-    const id = CALL_ORDER[i];
-    item.classList.toggle('current', i === cur);
-    item.classList.toggle('search-hit', !!search && search.hits.has(id));
-    item.classList.toggle('dim',
-      search ? !search.hits.has(id)
-             : pid !== null && i !== cur && !srcSet.has(id) && !multiSet.has(id));
-    const st = item.querySelector('.log-state');
-    if (st) st.textContent = search
-      ? (search.hits.has(id) ? '检索命中' : '')
-      : pid !== null ? (srcSet.has(id) ? '输入来源' : multiSet.has(id) ? '高频来源' : '') : '';
-  });
-
   document.querySelectorAll('.flow-list-card').forEach(card => {
     const i = parseInt(card.dataset.idx);
     const id = CALL_ORDER[i];
@@ -759,8 +722,6 @@ function scrollFollow(i) {
       });
     }
   }
-  const logItem = document.querySelector(`.log-item[data-idx="${i}"]`);
-  if (logItem) logItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 /* ───────────────────────────────────────────────────
@@ -853,7 +814,6 @@ function initCanvasDrag() {
 function initFlow() {
   renderPgIndicator();
   renderCanvas();
-  renderLogList();
   renderList();
   applyStates();
   renderPanel();

@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>高项学习 · 首页</title>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="19759356-45c4-49e0-9a15-803e1634fa76"></script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="css/styles.css">
 <style>
   /* ── 首页专属 ── */
   .hero {
@@ -172,15 +172,19 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       首页
     </a>
-    <a href="panorama.html" data-nav="panorama" class="nav-item">
+    <a href="pages/panorama.html" data-nav="panorama" class="nav-item">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
       全景流程
     </a>
-    <a href="knowledge.html" data-nav="knowledge" class="nav-item">
+    <a href="pages/process-flow.html" data-nav="flow" class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
+      实施步骤
+    </a>
+    <a href="pages/knowledge.html" data-nav="knowledge" class="nav-item">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
       知识点详解
     </a>
-    <a href="definitions.html" data-nav="definitions" class="nav-item">
+    <a href="pages/definitions.html" data-nav="definitions" class="nav-item">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
       十大管理定义
     </a>
@@ -197,12 +201,12 @@
       <h1>先看清<em>全局地图</em>，<br>再深入每个知识点</h1>
       <p>高项知识体系庞杂：十大管理领域、五大过程组、49 个管理过程。本站分三步帮你建立认知——先用流程动画从头到尾走完一个项目，看清"第一步做什么、谁等谁、哪些并行"；再用定义速查把每个过程、每份文件吃透"是什么、解决什么问题"；最后逐个领域深入知识点详解。</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="panorama.html">
+        <a class="btn btn-primary" href="pages/panorama.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
           进入全景流程
         </a>
-        <a class="btn btn-secondary" href="definitions.html">定义速查</a>
-        <a class="btn btn-secondary" href="knowledge.html">浏览知识点</a>
+        <a class="btn btn-secondary" href="pages/definitions.html">定义速查</a>
+        <a class="btn btn-secondary" href="pages/knowledge.html">浏览知识点</a>
       </div>
       <div class="stats-row">
         <div class="stat"><b>10</b><span>知识领域</span></div>
@@ -215,7 +219,7 @@
     <!-- 三大板块 -->
     <div class="section-title">三大学习板块</div>
     <div class="track-grid">
-      <a class="card hoverable track-card reveal" href="panorama.html">
+      <a class="card hoverable track-card reveal" href="pages/panorama.html">
         <span class="track-tag" style="background:var(--c-integration-bg);color:var(--c-integration);">板块一 · 全景认知</span>
         <span class="track-icon" style="background:var(--c-integration-bg);color:var(--c-integration);">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16c2-4 4-8 6-8s4 4 6 4"/></svg>
@@ -226,7 +230,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         </span>
       </a>
-      <a class="card hoverable track-card reveal" href="definitions.html">
+      <a class="card hoverable track-card reveal" href="pages/definitions.html">
         <span class="track-tag" style="background:var(--c-schedule-bg);color:var(--c-schedule);">板块二 · 定义速查</span>
         <span class="track-icon" style="background:var(--c-schedule-bg);color:var(--c-schedule);">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
@@ -237,7 +241,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         </span>
       </a>
-      <a class="card hoverable track-card reveal" href="knowledge.html">
+      <a class="card hoverable track-card reveal" href="pages/knowledge.html">
         <span class="track-tag" style="background:var(--c-scope-bg);color:var(--c-scope);">板块三 · 知识详解</span>
         <span class="track-icon" style="background:var(--c-scope-bg);color:var(--c-scope);">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
@@ -257,19 +261,19 @@
         <span class="step-no">1</span>
         <b>全景认知 · 先看懂流程</b>
         <p>点"下一步"按调用顺序走完 49 个过程，看清先后、并行与输入溯源，建立整体框架。</p>
-        <a href="panorama.html">进入全景流程 →</a>
+        <a href="pages/panorama.html">进入全景流程 →</a>
       </div>
       <div class="card path-step reveal">
         <span class="step-no">2</span>
         <b>定义速查 · 逐个吃透</b>
         <p>按领域 / 过程组 / 关键文件三个视角查定义：大白话 + 现实举例 + 官方口径 + 示例格式。</p>
-        <a href="definitions.html">进入定义速查 →</a>
+        <a href="pages/definitions.html">进入定义速查 →</a>
       </div>
       <div class="card path-step reveal">
         <span class="step-no">3</span>
         <b>知识详解 · 深入备考</b>
         <p>逐领域深入 ITTO、关键工具技术与易混点对比，配合真题要点巩固记忆。</p>
-        <a href="knowledge.html">进入知识详解 →</a>
+        <a href="pages/knowledge.html">进入知识详解 →</a>
       </div>
     </div>
 
@@ -280,15 +284,15 @@
   </div>
 </main>
 
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
 <script>
 /* 十大管理领域速览 */
 (function () {
   const el = document.getElementById('domainMini');
   el.innerHTML = DOMAINS.map((d, i) => {
     const count = PROCESSES.filter(p => p.domain === d.id).length;
-    return `<a class="domain-chip" href="knowledge-detail.html?area=${d.id}">
+    return `<a class="domain-chip" href="pages/knowledge-detail.html?area=${d.id}">
       <i style="background:${d.bg};color:${d.color};">${i + 1}</i>
       <span><b>${d.name}</b><span>${count} 个过程 · ${d.short}</span></span>
     </a>`;
