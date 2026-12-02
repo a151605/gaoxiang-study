@@ -78,6 +78,13 @@
   }
   .area-card .area-link svg { width: 14px; height: 14px; transition: transform 0.15s; }
   .area-card:hover .area-link svg { transform: translateX(3px); }
+
+  /* ── 统一断点：手机 ── */
+  @media (max-width: 640px) {
+    .area-grid { grid-template-columns: 1fr; gap: 12px; }
+    .area-card { padding: 16px; }
+    .notice { font-size: 12.5px; padding: 10px 12px; }
+  }
 </style>
 </head>
 <body data-page="knowledge">

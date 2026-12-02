@@ -12,7 +12,7 @@
   /* 领域切换标签栏 */
   .area-tabs {
     position: sticky;
-    top: calc(56px + var(--notice-h));
+    top: calc(var(--topbar-h) + var(--notice-h));
     z-index: 40;
     display: flex;
     gap: 6px;
@@ -280,16 +280,31 @@
   .back-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
   .back-row .spacer { flex: 1; }
 
-  @media (max-width: 900px) {
-    .area-tabs { top: calc(56px + var(--notice-h)); }
-    .proc-itto { grid-template-columns: 1fr; }
-    .tool-grid, .kd-grid2 { grid-template-columns: 1fr; }
-    .area-banner { padding: 24px 22px; }
+  /* ── 统一断点 1：≤1199px 电脑竖屏 / 大平板 ── */
+  @media (max-width: 1199px) {
+    .area-banner { padding: 24px 24px; }
+    .area-banner h1 { font-size: 23px; }
+    .kd-grid2 { grid-template-columns: 1fr; }
   }
-  @media (max-width: 560px) {
+  /* ── 统一断点 2：≤900px 平板 ── */
+  @media (max-width: 900px) {
+    .proc-itto { grid-template-columns: 1fr; }
+    .tool-grid { grid-template-columns: 1fr; }
+    .area-banner { padding: 20px 18px; }
+    .area-banner .num { font-size: 56px; right: 16px; }
+    .area-banner h1 { font-size: 21px; }
+    .proc-card { padding: 14px 16px; }
+  }
+  /* ── 统一断点 3：≤640px 手机 ── */
+  @media (max-width: 640px) {
+    .area-banner h1 { font-size: 19px; }
+    .area-banner p { font-size: 13px; }
     .proc-card .proc-link { margin-left: 0; }
     .domain-pager { flex-direction: column; }
     .domain-pager a.next { text-align: left; align-items: flex-start; }
+    .back-row .btn { flex: 1; justify-content: center; }
+    .cmp-table { font-size: 12px; }
+    .cmp-table th, .cmp-table td { padding: 8px 9px; }
   }
 </style>
 </head>

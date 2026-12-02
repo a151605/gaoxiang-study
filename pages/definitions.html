@@ -22,8 +22,8 @@
     width: 300px;
     flex-shrink: 0;
     position: sticky;
-    top: calc(72px + var(--notice-h));
-    max-height: calc(100vh - 92px - var(--notice-h));
+    top: calc(var(--topbar-h) + 16px + var(--notice-h));
+    max-height: calc(100vh - var(--topbar-h) - 36px - var(--notice-h));
     display: flex;
     flex-direction: column;
     background: var(--surface);
@@ -427,15 +427,31 @@
   .def-kind-card.k-tech { background: #f5f3ff; border: 1px solid #ddd6fe; color: #5b21b6; }
   .def-kind-card b { display: block; font-size: 13px; margin-bottom: 3px; }
 
+  /* ── 统一断点 1：≤1199px 电脑竖屏 / 大平板 ── */
+  @media (max-width: 1199px) {
+    .content-inner { padding: 16px 14px 40px; }
+    .def-sidebar { width: 260px; }
+  }
   @media (max-width: 1100px) {
     .def-two-col { grid-template-columns: 1fr; }
   }
+  /* ── 统一断点 2：≤900px 平板 ── 侧栏堆叠到顶部，取消 sticky 防遮挡 */
   @media (max-width: 900px) {
     .def-layout { flex-direction: column; }
     .def-sidebar { width: 100%; position: static; max-height: 420px; }
     .def-content { padding: 20px 18px; width: 100%; }
     .def-ov-grid { grid-template-columns: 1fr; }
     .def-kind-tip { grid-template-columns: 1fr; }
+    .def-entry-head h2 { font-size: 20px; }
+  }
+  /* ── 统一断点 3：≤640px 手机 ── */
+  @media (max-width: 640px) {
+    .content-inner { padding: 12px 8px 32px; }
+    .def-content { padding: 16px 12px; border-radius: 12px; }
+    .def-block { padding: 12px 14px; }
+    .def-itto-grid { grid-template-columns: 1fr; }
+    .def-entry-head h2 { font-size: 18px; }
+    .def-group.open > .def-group-body { grid-template-columns: 1fr; }
   }
 </style>
 </head>

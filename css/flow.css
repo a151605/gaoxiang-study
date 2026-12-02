@@ -806,6 +806,13 @@
 /* ── 移动端步骤列表 ── */
 .flow-list { display: none; }
 
+/* 电脑竖屏 / 大平板：详情面板收窄，给画布留空间 */
+@media (max-width: 1199px) {
+  .flow-panel { width: 280px; padding: 12px 12px 18px; }
+  .flow-topbar { gap: 10px; padding: 8px 12px; }
+  .zoom-float input[type="range"] { width: 100px; }
+}
+
 @media (max-width: 900px) {
   .flow-legend { display: none; }
   .flow-body { display: none; }

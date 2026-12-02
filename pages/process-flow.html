@@ -16,7 +16,7 @@
   /* 左侧列 */
   .side-col {
     width: 680px; flex-shrink: 0;
-    position: sticky; top: calc(72px + var(--notice-h)); align-self: flex-start;
+    position: sticky; top: calc(var(--topbar-h) + 16px + var(--notice-h)); align-self: flex-start;
     display: flex; flex-direction: column; gap: 12px;
   }
   .side-col > aside {
@@ -75,13 +75,52 @@
   .pcard:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
   .pcard.hl-self { border-color: var(--text); box-shadow: 0 0 0 2px rgba(31,41,55,.12); }
 
-  /* 窄屏时左侧菜单与正文纵向堆叠 */
+  /* 中等宽度桌面（竖屏 PC 外接 / 小横屏）：侧栏收窄，避免挤压正文 */
+  @media (min-width: 1200px) and (max-width: 1439px) {
+    .side-col { width: 460px; }
+    .sa-items { grid-template-columns: 1fr; }
+  }
+
+  /* 窄屏（电脑竖屏 / 平板 / 手机）：左侧菜单与正文纵向堆叠
+     关键：取消 sticky，否则侧栏会悬浮遮挡正文 */
   @media (max-width: 1199px) {
-    .app-content { flex-direction: column; }
-    .side-col { width: auto; }
+    .app-content { flex-direction: column; padding: 0 16px; }
+    .side-col { width: auto; position: static; }
     .side-menu { flex: 1; min-width: 220px; }
-    .side-areas { grid-template-columns: 1fr 1fr; }
+    .side-areas { grid-template-columns: repeat(2, 1fr); }
     .sm-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+    .content-inner { width: 100%; max-width: none; }
+  }
+
+  /* 平板：阶段区块、网格进一步收窄 */
+  @media (max-width: 900px) {
+    .app-content { padding: 0 12px; }
+    .side-areas { grid-template-columns: 1fr; }
+    .sa-items { grid-template-columns: repeat(2, 1fr); }
+    .stage { padding: 16px 14px 12px; }
+    .page-hero { padding: 22px 18px; }
+    .page-hero h1 { font-size: 22px; }
+    .lanes, .grid2, .grid3, .paradox { grid-template-columns: 1fr; }
+    .stage-head h2 { font-size: 17px; }
+    table { min-width: 640px; }
+  }
+
+  /* 手机：单列极简 */
+  @media (max-width: 640px) {
+    .app-content { padding: 0 8px; }
+    .sa-items { grid-template-columns: 1fr; }
+    .stage { padding: 12px 10px 10px; border-radius: 12px; }
+    .stage-head { gap: 10px; }
+    .stage-num { width: 36px; height: 36px; font-size: 16px; border-radius: 11px; }
+    .page-hero { padding: 18px 14px; }
+    .page-hero h1 { font-size: 19px; }
+    .page-hero p { font-size: 13px; }
+    .para-band { padding: 14px 10px; }
+    .band-label { font-size: 10.5px; left: 10px; padding: 0 8px; }
+    table { min-width: 560px; font-size: 12px; }
+    th, td { padding: 8px 10px; }
+    .itto-modal { width: 100vw; max-width: 100vw; padding: 20px 16px; }
+    .def-drawer { right: 0; width: 100vw; border-radius: 0; }
   }
 
   /* 页面横幅 */
@@ -111,7 +150,7 @@
 
   /* 阶段区块 */
   .stage {
-    margin-bottom: 28px; scroll-margin-top: calc(70px + var(--notice-h));
+    margin-bottom: 28px; scroll-margin-top: calc(var(--topbar-h) + 14px + var(--notice-h));
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
     padding: 22px 24px 16px; box-shadow: var(--shadow);
   }
@@ -235,11 +274,6 @@
   td .tag.m { color: var(--c-integration); background: var(--c-integration-bg); }
 
   .page-foot { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); line-height: 1.7; }
-
-  @media (max-width: 900px) {
-    .lanes, .grid2, .grid3, .paradox { grid-template-columns: 1fr; }
-    .stage-head h2 { font-size: 17px; }
-  }
 
   /* ── ITTO 右侧抽屉 ── */
   .itto-overlay {

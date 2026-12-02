@@ -48,6 +48,7 @@
   /* 布局 */
   --content-max: 1200px;
   --notice-h: 36px;
+  --topbar-h: 56px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -161,7 +162,7 @@ button { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 28px;
-  height: 56px;
+  height: var(--topbar-h);
   padding: 0 24px;
   background: rgba(255,255,255,0.92);
   backdrop-filter: blur(12px);
@@ -223,7 +224,7 @@ button { font-family: inherit; }
 
 /* ── App Shell：内容区 ── */
 .app-content {
-  min-height: calc(100vh - 56px - var(--notice-h));
+  min-height: calc(100vh - var(--topbar-h) - var(--notice-h));
   background: var(--bg);
 }
 .content-inner {
@@ -338,16 +339,45 @@ button { font-family: inherit; }
   * { scroll-behavior: auto !important; }
 }
 
-/* ── 响应式 ── */
-@media (max-width: 900px) {
+/* ═══════════════════════════════════════════════════
+   统一响应式断点体系
+   ≥1200px  桌面横屏（全布局）
+   900–1199 桌面竖屏 / 大平板（侧边栏纵向堆叠）
+   640–899  平板（单列紧凑）
+   <640     手机（极简）
+   ═══════════════════════════════════════════════════ */
+
+/* ── 断点 1：≤1199px 桌面竖屏 / 大平板 ── */
+@media (max-width: 1199px) {
   .app-topbar { gap: 16px; padding: 0 16px; }
   .topbar-tag { display: none; }
   .nav-item { padding: 7px 10px; font-size: 13px; }
   .nav-item svg { display: none; }
   .content-inner { padding: 24px 16px 48px; }
+  .page-head h1 { font-size: 24px; }
+  .hero { padding: 32px 24px; }
+  .hero h1 { font-size: 28px; }
 }
 
-@media (max-width: 640px) {
+/* ── 断点 2：≤900px 平板 ── */
+@media (max-width: 900px) {
+  :root { --topbar-h: 52px; }
+  .app-topbar { gap: 12px; padding: 0 12px; }
+  .nav-item { padding: 6px 9px; font-size: 12.5px; }
+  .content-inner { padding: 20px 14px 40px; }
   .page-head h1 { font-size: 22px; }
+  .page-head p { font-size: 13px; }
+}
+
+/* ── 断点 3：≤640px 手机 ── */
+@media (max-width: 640px) {
+  :root { --topbar-h: 48px; }
   .nav-brand strong { display: none; }
+  .app-topbar { padding: 0 10px; gap: 8px; }
+  .nav-item { padding: 5px 8px; font-size: 12px; }
+  .content-inner { padding: 16px 12px 32px; }
+  .page-head h1 { font-size: 20px; }
+  .hero { padding: 24px 18px; }
+  .hero h1 { font-size: 24px; }
+  .hero p { font-size: 14px; }
 }
