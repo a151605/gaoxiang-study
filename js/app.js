@@ -8,13 +8,18 @@
   var header = document.querySelector('header.app-topbar');
   if (!header || document.getElementById('noticeBar')) return;
 
-  /* 用户曾手动关闭过，则整站不再显示，并把吸顶偏移复位 */
+  /* 关闭状态仅在同标签页跳转时保持；刷新页面则清除并恢复显示 */
   try {
-    if (localStorage.getItem('noticeClosed') === '1') {
-      document.documentElement.style.setProperty('--notice-h', '0px');
-      return;
+    if (sessionStorage.getItem('noticeClosed') === '1') {
+      var navEntry = performance.getEntriesByType('navigation')[0];
+      if (navEntry && navEntry.type === 'reload') {
+        sessionStorage.removeItem('noticeClosed');
+      } else {
+        document.documentElement.style.setProperty('--notice-h', '0px');
+        return;
+      }
     }
-  } catch (e) { /* 隐私模式下 localStorage 不可用，忽略 */ }
+  } catch (e) { /* 隐私模式下 storage/performance 不可用，忽略 */ }
 
   var msgs = [
     '本站核心价值是梳理知识的逻辑关系、过程先后、依赖、输入输出与回环。知识内部的定义与举例仅作参考帮助理解，非官方口径。备考与引用请【以课本为准】'
@@ -43,9 +48,9 @@
 
   bar.querySelector('.notice-close').addEventListener('click', function () {
     bar.remove();
-    /* 公告条移除后，导航栏及各页吸顶偏移自动复位 */
+    /* 公告条移除后，导航栏及各页吸顶偏移自动复位（当前会话内保持关闭，刷新后恢复显示） */
     document.documentElement.style.setProperty('--notice-h', '0px');
-    try { localStorage.setItem('noticeClosed', '1'); } catch (e) {}
+    try { sessionStorage.setItem('noticeClosed', '1'); } catch (e) {}
   });
 
   header.parentNode.insertBefore(bar, header);

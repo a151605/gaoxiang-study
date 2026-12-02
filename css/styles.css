@@ -109,13 +109,13 @@ button { font-family: inherit; }
   align-items: center;
   white-space: nowrap;
   will-change: transform;
-  animation: notice-scroll 48s linear infinite;
+  animation: notice-scroll 25s linear infinite;
 }
 .notice-viewport:hover .notice-track { animation-play-state: paused; }
 .notice-seg {
   display: inline-flex;
   align-items: center;
-  padding-right: 110px;
+  padding-right: 350px;
   line-height: 1;
 }
 .notice-seg b { font-weight: 700; color: #b45309; }
@@ -146,8 +146,8 @@ button { font-family: inherit; }
 .notice-close:hover { background: rgba(245, 158, 11, 0.18); }
 .notice-close svg { width: 14px; height: 14px; }
 @keyframes notice-scroll {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-100%); }
+  from { transform: translateX(-50%); }
+  to   { transform: translateX(0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .notice-track { animation: none; }
