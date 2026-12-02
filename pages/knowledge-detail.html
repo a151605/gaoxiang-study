@@ -12,7 +12,7 @@
   /* 领域切换标签栏 */
   .area-tabs {
     position: sticky;
-    top: 56px;
+    top: calc(56px + var(--notice-h));
     z-index: 40;
     display: flex;
     gap: 6px;
@@ -281,7 +281,7 @@
   .back-row .spacer { flex: 1; }
 
   @media (max-width: 900px) {
-    .area-tabs { top: 56px; }
+    .area-tabs { top: calc(56px + var(--notice-h)); }
     .proc-itto { grid-template-columns: 1fr; }
     .tool-grid, .kd-grid2 { grid-template-columns: 1fr; }
     .area-banner { padding: 24px 22px; }

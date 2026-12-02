@@ -22,8 +22,8 @@
     width: 300px;
     flex-shrink: 0;
     position: sticky;
-    top: 72px;
-    max-height: calc(100vh - 92px);
+    top: calc(72px + var(--notice-h));
+    max-height: calc(100vh - 92px - var(--notice-h));
     display: flex;
     flex-direction: column;
     background: var(--surface);

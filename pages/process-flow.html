@@ -16,7 +16,7 @@
   /* 左侧列 */
   .side-col {
     width: 680px; flex-shrink: 0;
-    position: sticky; top: 72px; align-self: flex-start;
+    position: sticky; top: calc(72px + var(--notice-h)); align-self: flex-start;
     display: flex; flex-direction: column; gap: 12px;
   }
   .side-col > aside {
@@ -66,6 +66,8 @@
     box-shadow: 0 0 0 2px rgba(31,41,55,.12); transform: translateY(-1px);
   }
   .sa-item.dim { opacity: 0.25; }
+  .sa-item[data-proc] { cursor: pointer; }
+  .sa-item[data-proc]:hover { background: var(--primary-bg); }
 
   /* 全局波次徽章 */
   .wave-badge { margin-left: auto; font-size: 10px; font-weight: 800; color: var(--primary); background: var(--primary-bg); border-radius: 99px; padding: 1px 8px; flex-shrink: 0; }
@@ -109,7 +111,7 @@
 
   /* 阶段区块 */
   .stage {
-    margin-bottom: 28px; scroll-margin-top: 70px;
+    margin-bottom: 28px; scroll-margin-top: calc(70px + var(--notice-h));
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
     padding: 22px 24px 16px; box-shadow: var(--shadow);
   }
@@ -1115,6 +1117,19 @@
 
   document.querySelectorAll('.pcard[data-proc]').forEach(function (c) {
     c.addEventListener('click', function () { openModal(c.dataset.proc); });
+  });
+
+  /* 左侧【十大领域 · 子过程】菜单：与正文卡片相同的点击弹出 ITTO 逻辑 */
+  var PROC_COMPACT = {};
+  Object.keys(PROC_MAP).forEach(function (n) { PROC_COMPACT[n.replace(/\s+/g, '')] = n; });
+  document.querySelectorAll('.sa-item').forEach(function (el) {
+    var t = el.textContent.replace(/\s+/g, '');
+    var alias = NAME_ALIAS[t] ? NAME_ALIAS[t].replace(/\s+/g, '') : '';
+    var hit = PROC_COMPACT[t] || PROC_COMPACT[alias];
+    if (!hit) return;
+    el.dataset.proc = hit;
+    el.title = '点击查看 ITTO';
+    el.addEventListener('click', function () { openModal(hit); });
   });
 })();
 </script>
