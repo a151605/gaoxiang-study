@@ -239,20 +239,21 @@
     .stage-head h2 { font-size: 17px; }
   }
 
-  /* ── ITTO 弹窗 ── */
+  /* ── ITTO 右侧抽屉 ── */
   .itto-overlay {
     display: none; position: fixed; inset: 0; z-index: 9000;
-    background: rgba(15,23,42,0.5); backdrop-filter: blur(4px);
-    align-items: center; justify-content: center; padding: 24px;
+    background: rgba(15,23,42,0.3); backdrop-filter: blur(2px);
   }
-  .itto-overlay.active { display: flex; }
+  .itto-overlay.active { display: block; }
   .itto-modal {
-    background: #fff; border-radius: 20px; box-shadow: 0 24px 64px rgba(0,0,0,0.25);
-    max-width: 680px; width: 100%; max-height: 85vh; overflow-y: auto;
-    padding: 26px 28px; position: relative;
-    animation: ittoIn 0.22s ease-out;
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: 520px; max-width: 90vw;
+    background: #fff; box-shadow: -8px 0 32px rgba(0,0,0,0.15);
+    overflow-y: auto; padding: 26px 28px;
+    animation: ittoSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 9001;
   }
-  @keyframes ittoIn { from { opacity: 0; transform: translateY(20px) scale(0.96); } to { opacity: 1; transform: none; } }
+  @keyframes ittoSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
   .itto-modal .modal-close {
     position: absolute; top: 16px; right: 18px; width: 32px; height: 32px;
     border: none; background: #f1f5f9; border-radius: 50%; cursor: pointer;
@@ -293,6 +294,110 @@
   .itto-modal .ib-out { background: #f0fdf4; border-color: #bbf7d0; border-top-color: #10b981; }
   .itto-modal .ib-out .label { color: #047857; }
   .itto-modal .ib-out li { border-color: #d1fae5; color: #065f46; font-weight: 600; }
+
+  /* ITTO 子条目可点击样式 */
+  .itto-modal .itto-block li.def-clickable {
+    cursor: pointer; position: relative;
+    transition: border-color 0.12s, box-shadow 0.12s, transform 0.1s;
+  }
+  .itto-modal .itto-block li.def-clickable::after {
+    content: "ⓘ"; position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+    font-size: 10px; opacity: 0.45;
+  }
+  .itto-modal .ib-in li.def-clickable:hover, .itto-modal .ib-in li.def-clickable.dp-active { border-color: #64748b; box-shadow: var(--shadow); }
+  .itto-modal .ib-tool li.def-clickable:hover, .itto-modal .ib-tool li.def-clickable.dp-active { border-color: #f59e0b; box-shadow: var(--shadow); }
+  .itto-modal .ib-out li.def-clickable:hover, .itto-modal .ib-out li.def-clickable.dp-active { border-color: #10b981; box-shadow: var(--shadow); }
+  .itto-modal .itto-block li.def-clickable:active { transform: scale(0.99); }
+  .itto-modal .itto-block li.def-clickable.dp-active { font-weight: 700; }
+
+  /* 定义速查抽屉：紧贴在 ITTO 抽屉左侧，同样从右向左滑入 */
+  .def-drawer {
+    position: fixed; top: 0; right: min(520px, 90vw); bottom: 0;
+    width: min(480px, 85vw);
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 14px 0 0 14px;
+    box-shadow: -8px 0 32px rgba(15, 23, 42, 0.22);
+    overflow-y: auto; padding: 16px 18px 18px;
+    z-index: 9002;
+    animation: defSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .def-drawer[hidden] { display: none; }
+  @keyframes defSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  .def-drawer::-webkit-scrollbar { width: 8px; }
+  .def-drawer::-webkit-scrollbar-thumb { background: #d7dce3; border-radius: 99px; }
+
+  /* 定义速查头部 */
+  .def-drawer .dp-head {
+    position: sticky; top: 0; z-index: 1;
+    background: #fff; border-bottom: 2px solid var(--border);
+    padding-bottom: 12px; margin-bottom: 12px;
+  }
+  .def-drawer .dp-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .def-drawer .dp-head h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; padding-right: 30px; }
+  .def-drawer .dp-close {
+    position: absolute; top: 12px; right: 12px;
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--border); background: #fff;
+    font-size: 16px; color: #64748b;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .def-drawer .dp-close:hover { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+
+  /* 定义速查正文块 */
+  .def-drawer .dp-block {
+    border: 1px solid var(--border); border-left: 4px solid var(--primary);
+    border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; background: #fff;
+  }
+  .def-drawer .dp-block > b {
+    display: block; font-size: 12px; font-weight: 700;
+    color: var(--text-secondary); margin-bottom: 6px;
+  }
+  .def-drawer .dp-block p { font-size: 13px; line-height: 1.75; color: var(--text); }
+  .def-drawer .dp-plain { border-left-color: #3b82f6; }
+  .def-drawer .dp-problem { border-left-color: #10b981; }
+  .def-drawer .dp-example {
+    margin-top: 8px; padding: 8px 11px;
+    background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
+    font-size: 12.5px; line-height: 1.7; color: #92400e;
+  }
+  .def-drawer .dp-example b { color: #b45309; }
+  .def-drawer .dp-proc-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .def-drawer .dp-proc-chip {
+    font-size: 11.5px; padding: 3px 9px; border-radius: 99px;
+    border: 1px solid var(--border); background: #fff;
+    color: var(--text); transition: border-color 0.12s, color 0.12s, background 0.12s;
+    text-decoration: none;
+  }
+  .def-drawer .dp-proc-chip:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-bg); }
+
+  /* 示例文件格式 */
+  .def-drawer .dp-sample-box { overflow-x: auto; }
+  .def-drawer .dp-sample-box table {
+    width: 100%; border-collapse: collapse; font-size: 11.5px; line-height: 1.55;
+  }
+  .def-drawer .dp-sample-box th, .def-drawer .dp-sample-box td {
+    border: 1px solid var(--border); padding: 5px 8px; text-align: left; vertical-align: top;
+  }
+  .def-drawer .dp-sample-box th { background: #eef2f7; font-weight: 700; white-space: nowrap; }
+  .def-drawer .dp-sample-box .def-wbs-tree {
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.8;
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  }
+  .def-drawer .dp-sample-box .def-sample-note { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
+
+  /* 底部跳转链接 */
+  .def-drawer .dp-full {
+    display: block; margin-top: 12px; padding: 9px 12px;
+    text-align: center; text-decoration: none;
+    font-size: 13px; font-weight: 600;
+    border: 1px solid var(--primary); color: var(--primary); background: #fff;
+    border-radius: 9px; transition: background 0.12s, color 0.12s;
+  }
+  .def-drawer .dp-full:hover { background: var(--primary); color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .itto-modal, .def-drawer { animation: none; }
+  }
 
   /* 过程卡片可点击提示 */
   .pcard[data-proc] { cursor: pointer; position: relative; }
@@ -713,7 +818,7 @@
   </div>
 </main>
 
-<!-- ITTO 弹窗 -->
+<!-- ITTO 抽屉 -->
 <div class="itto-overlay" id="ittoOverlay">
   <div class="itto-modal" id="ittoModal">
     <button class="modal-close" id="ittoClose">&times;</button>
@@ -721,7 +826,11 @@
   </div>
 </div>
 
+<!-- 定义速查抽屉（从 ITTO 抽屉右侧继续弹出） -->
+<div class="def-drawer" id="defDrawer" hidden></div>
+
 <script src="../js/data.js"></script>
+<script src="../js/definitions-data.js"></script>
 <script src="../js/app.js"></script>
 <script>
 /* 悬浮菜单滚动高亮（scroll-spy） */
@@ -849,10 +958,28 @@
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); }
 
-  function block(cls, icon, label, list) {
+  /* ── 定义速查：命中【十大管理定义】数据的条目渲染为可点击（与全景流程图一致） ── */
+  var PROC_ID_MAP = {};
+  PROCESSES.forEach(function (p) { PROC_ID_MAP[p.id] = p; });
+
+  function defResolvable(name, pid) {
+    if (typeof resolveDefId !== 'undefined' && resolveDefId(name, pid)) return true;
+    if (typeof TOOL_LEGENDS !== 'undefined' && TOOL_LEGENDS[name]) return true;
+    return false;
+  }
+  function ittoLiHtml(name, pid) {
+    var safe = esc(name);
+    if (!defResolvable(name, pid)) return '<li>' + safe + '</li>';
+    var fid = (typeof resolveDefId !== 'undefined') ? resolveDefId(name, pid) : null;
+    var dit = (fid && typeof DEF_ITEMS !== 'undefined') ? DEF_ITEMS.find(function (i) { return i.id === fid; }) : null;
+    var tip = dit ? '点击查看定义速查 · 此处指「' + dit.title + '」' : '点击查看定义速查';
+    return '<li class="def-clickable" data-def="' + safe + '" data-pid="' + (pid || '') + '" title="' + esc(tip) + '">' + safe + '</li>';
+  }
+
+  function block(cls, icon, label, list, pid) {
     return '<div class="itto-block ' + cls + '">' +
       '<div class="label">' + icon + label + '<span class="itto-num">' + (list || []).length + '</span></div>' +
-      '<ul>' + (list || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+      '<ul>' + (list || []).map(function (x) { return ittoLiHtml(x, pid); }).join('') + '</ul></div>';
   }
 
   function renderItto(p) {
@@ -863,15 +990,97 @@
         '<span class="badge" style="background:' + DOMAIN_HEX_BG[p.domain] + ';color:' + DOMAIN_HEX[p.domain] + ';">属于' + d.name + '</span>' +
       '</div>' +
       '<div class="itto-grid">' +
-        block('ib-in', ICONS.in, '输入', p.inputs) +
-        block('ib-tool', ICONS.tool, '工具与技术', p.tools) +
-        block('ib-out', ICONS.out, '输出', p.outputs) +
+        block('ib-in', ICONS.in, '输入', p.inputs, p.id) +
+        block('ib-tool', ICONS.tool, '工具与技术', p.tools, p.id) +
+        block('ib-out', ICONS.out, '输出', p.outputs, p.id) +
       '</div></div>';
+  }
+
+  /* ── 定义速查正文（与全景流程图 defPopover 内容一致） ── */
+  function defEntryHtml(it) {
+    var d = DOMAIN_MAP[it.domain];
+    var badge = function (text, bg, color) { return '<span class="badge" style="background:' + bg + ';color:' + color + ';">' + text + '</span>'; };
+    var kindBadge = it.kind === 'process'
+      ? badge('管理过程', '#f1f3f5', '#4b5563')
+      : badge('关键文件', '#fef3c7', '#92400e');
+    var fileCatBadge = it.kind === 'file'
+      ? (typeof DEF_PLAN_IDS !== 'undefined' && DEF_PLAN_IDS.indexOf(it.id) >= 0
+          ? badge('项目管理计划组成部分', '#dbeafe', '#1d4ed8')
+          : badge('项目文件', '#f1f5f9', '#475569'))
+      : '';
+    var domainBadge = d ? badge(d.name, d.bg, d.color) : '';
+    var pgBadge = it.pg ? badge(it.pg + '过程组', '#eef2ff', '#4338ca') : '';
+    return '<div class="dp-head">' +
+        '<div class="dp-badges">' + kindBadge + fileCatBadge + domainBadge + pgBadge + '</div>' +
+        '<h3>' + esc(it.title) + '</h3>' +
+        '<button class="dp-close" title="关闭 (Esc)">×</button>' +
+      '</div>' +
+      '<div class="dp-block dp-plain">' +
+        '<b>💬 大白话解释</b><p>' + esc(it.plain) + '</p>' +
+        '<div class="dp-example"><b>🌰 现实举例：</b>' + esc(it.example) + '</div>' +
+      '</div>' +
+      '<div class="dp-block"><b>📖 官方定义</b><p>' + esc(it.official) + '</p></div>' +
+      '<div class="dp-block dp-problem"><b>🎯 解决什么问题</b><p>' + esc(it.problem) + '</p></div>' +
+      (it.sample ? '<div class="dp-block dp-sample"><b>📄 示例文件格式</b><div class="dp-sample-box">' + it.sample + '</div></div>' : '') +
+      '<a class="dp-full" href="definitions.html#' + it.id + '">在「十大管理定义」中查看完整内容 →</a>';
+  }
+
+  function defToolHtml(name) {
+    var desc = TOOL_LEGENDS[name];
+    var isTool = (typeof TOOL_KIND !== 'undefined' && TOOL_KIND[name]) === 'tool';
+    var pids = (typeof TOOL_PROCESS_INDEX !== 'undefined' && TOOL_PROCESS_INDEX[name]) || [];
+    var usage = pids.map(function (pid) {
+      var p = PROC_ID_MAP[pid];
+      return p ? '<a class="dp-proc-chip" href="definitions.html#' + pid + '">' + esc(p.name) + '</a>' : '';
+    }).join('');
+    return '<div class="dp-head">' +
+        '<div class="dp-badges">' +
+          (isTool ? '<span class="badge" style="background:#e0f2fe;color:#0369a1;">🔧 工具 · 有形载体</span>'
+                  : '<span class="badge" style="background:#ede9fe;color:#6d28d9;">🧠 技术 · 方法技能</span>') +
+          '<span class="badge" style="background:#f1f3f5;color:#4b5563;">' + pids.length + ' 个过程使用</span>' +
+        '</div>' +
+        '<h3>' + esc(name) + '</h3>' +
+        '<button class="dp-close" title="关闭 (Esc)">×</button>' +
+      '</div>' +
+      '<div class="dp-block dp-plain"><b>💬 它是什么</b><p>' + esc(desc) + '</p></div>' +
+      '<div class="dp-block"><b>🧭 怎么区分</b><p>' + (isTool
+        ? '工具是有形的载体：软件系统、模板表格、图形清单、会议与招标等形式。判断口诀：<strong>能直接打开、填写、拿来用。</strong>'
+        : '技术是无形的做法：分析、估算、计算、评审、沟通的方法与技能。判断口诀：<strong>是一套怎么做的套路，照着步骤执行。</strong>') + '</p></div>' +
+      (pids.length ? '<div class="dp-block"><b>📍 在哪些过程中使用</b><div class="dp-proc-chips">' + usage + '</div></div>' : '') +
+      '<a class="dp-full" href="definitions.html#tool-' + encodeURIComponent(name) + '">在「十大管理定义」中查看完整内容 →</a>';
+  }
+
+  function defLookupHtml(name, pid) {
+    var fid = (typeof resolveDefId !== 'undefined') ? resolveDefId(name, pid) : null;
+    if (fid) {
+      var it = (typeof DEF_ITEMS !== 'undefined') ? DEF_ITEMS.find(function (i) { return i.id === fid; }) : null;
+      if (it) return defEntryHtml(it);
+    }
+    if (typeof TOOL_LEGENDS !== 'undefined' && TOOL_LEGENDS[name]) return defToolHtml(name);
+    return null;
   }
 
   var overlay = document.getElementById('ittoOverlay');
   var content = document.getElementById('ittoContent');
   var closeBtn = document.getElementById('ittoClose');
+  var defDrawer = document.getElementById('defDrawer');
+
+  function openDefDrawer(name, pid) {
+    var html = defLookupHtml(name, pid);
+    if (!html) return;
+    defDrawer.innerHTML = html;
+    defDrawer.hidden = false;
+    defDrawer.scrollTop = 0;
+    content.querySelectorAll('li.def-clickable').forEach(function (li) {
+      li.classList.toggle('dp-active', li.dataset.def === name && (li.dataset.pid || '') === (pid || ''));
+    });
+  }
+  function closeDefDrawer() {
+    if (defDrawer.hidden) return;
+    defDrawer.hidden = true;
+    defDrawer.innerHTML = '';
+    content.querySelectorAll('li.def-clickable.dp-active').forEach(function (li) { li.classList.remove('dp-active'); });
+  }
 
   function openModal(procName) {
     var p = PROC_MAP[procName] || PROC_MAP[NAME_ALIAS[procName]];
@@ -879,11 +1088,30 @@
     content.innerHTML = renderItto(p);
     overlay.classList.add('active');
   }
-  function closeModal() { overlay.classList.remove('active'); }
+  function closeModal() { closeDefDrawer(); overlay.classList.remove('active'); }
 
   closeBtn.addEventListener('click', closeModal);
   overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!defDrawer.hidden) closeDefDrawer();
+    else closeModal();
+  });
+
+  /* 定义速查抽屉内部：关闭按钮与过程芯片跳转 */
+  defDrawer.addEventListener('click', function (e) {
+    if (e.target.closest('.dp-close')) closeDefDrawer();
+  });
+
+  /* ITTO 抽屉内子条目点击 → 右侧继续弹出定义速查 */
+  content.addEventListener('click', function (e) {
+    var li = e.target.closest('li.def-clickable');
+    if (!li) return;
+    var name = li.dataset.def;
+    var pid = li.dataset.pid || '';
+    if (!defDrawer.hidden && li.classList.contains('dp-active')) closeDefDrawer();
+    else openDefDrawer(name, pid);
+  });
 
   document.querySelectorAll('.pcard[data-proc]').forEach(function (c) {
     c.addEventListener('click', function () { openModal(c.dataset.proc); });
