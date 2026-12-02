@@ -8,6 +8,7 @@
    · 节点角标 = 全局调用顺序序号（49 个过程全覆盖）
    连线溯源逻辑：
    · 选中某过程 → 取其全部输入文件 → 找到所有"输出该文件"的过程
+     → 同名不同义的文件（见 SENSE_EXTERNAL）不按名称回溯，改按外部输入处理
      → 低频文件每个来源过程连一条领域色线，标注"序号·输入文件名"
      → 高频文件（产出者 > 4，如"变更请求"）不画线，来源虚线标记 + 面板聚合
    文件检索：按输入 / 输出文件名（部分匹配）高亮命中的子过程，不画连线
@@ -100,7 +101,7 @@ function computePositions() {
 const POS = computePositions();
 
 /* ───────────────────────────────────────────────────
-   过程级输入溯源（纯按输入文件匹配产出过程）
+   过程级输入溯源（按输入文件匹配产出过程，同名不同义除外）
    ─────────────────────────────────────────────────── */
 // 输出文件 → 产出该文件的全部过程 id 列表
 const OUTPUT_PRODUCERS = {};
@@ -109,6 +110,23 @@ PROCESSES.forEach(p => {
     (OUTPUT_PRODUCERS[o] = OUTPUT_PRODUCERS[o] || []).push(p.id);
   });
 });
+
+/* 同名不同义：某过程的输入文件虽与其他过程的输出同名，但指的不是同一个东西，
+   不应按名称连线，改按"外部输入"处理。
+   · 协议：实施采购（p44）输出的是与卖方签订的【采购合同】；
+     而启动/规划过程（p1 制定项目章程、p9 收集需求、p18 制定进度计划、
+     p22 制定预算、p37 识别风险、p47 规划干系人参与）输入的【协议】
+     是项目启动前组织与外部方已存在的合作/意向/招标文件，两者不是同一文件。
+     控制采购（p45）、控制资源（p32）、监控项目工作（p5）、收尾（p7）
+     输入的协议才是实施采购产出的采购合同，正常连线。 */
+const SENSE_EXTERNAL = {
+  p1:  ['协议'],
+  p9:  ['协议'],
+  p18: ['协议'],
+  p22: ['协议'],
+  p37: ['协议'],
+  p47: ['协议']
+};
 
 /* 高频文件阈值：某输入文件的产出过程超过该数量（如"变更请求"有 20+ 来源），
    不再逐一画线，避免连线爆炸；来源过程改用虚线弱高亮，并在面板聚合列出 */
@@ -125,7 +143,9 @@ function inputAnalysis(pid) {
     bySrc.get(src).push(item);
   };
   (processMap[pid].inputs || []).forEach(inp => {
-    const srcs = (OUTPUT_PRODUCERS[inp] || []).filter(q => q !== pid);
+    const srcs = (SENSE_EXTERNAL[pid] || []).includes(inp)
+      ? []
+      : (OUTPUT_PRODUCERS[inp] || []).filter(q => q !== pid);
     if (!srcs.length) push(null, inp);
     else if (srcs.length > MULTI_SRC_MAX) multi.push({ file: inp, producers: srcs });
     else srcs.forEach(q => push(q, inp));

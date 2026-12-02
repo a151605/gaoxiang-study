@@ -10,6 +10,8 @@
      pg:      所属过程组（启动/规划/执行/监控/收尾）
      files:   [该过程主要产出/涉及的规范文件名]，与 data.js inputs/outputs 命名对齐，
               供【全景流程】点击输入/工具/输出时反查定义（后续关联用）
+     noIndex: true 表示该文件名存在"同名不同义"，不进 DEF_FILE_INDEX 全局索引，
+              改由 DEF_NAME_CONTEXT 按过程场景路由（如"协议"）
      plain:   大白话解释
      example: 现实生活举例
      official:官方定义（PMBOK/高项教材口径）
@@ -538,13 +540,20 @@ const DEF_ITEMS = [
     official:'提供关于整体项目风险来源的信息，以及已识别单个项目风险的概览，包含项目整体风险级别、主要驱动因素、应对汇总与趋势分析。',
     problem:'解决"只见树木不见森林"的问题:让管理层从整体上把握风险态势并支持决策。',
     sample:'<table class="def-sample-table"><tr><th>章节</th><th>内容示例</th></tr><tr><td>整体风险级别</td><td>中等（红黄绿灯:黄）</td></tr><tr><td>主要驱动因素</td><td>数据迁移质量、干系人配合、供应商产能</td></tr><tr><td>TOP5 威胁</td><td>R-01 迁移失真 / R-03 试点停业受阻 / …</td></tr><tr><td>TOP3 机会</td><td>旧服务器残值处置 +12 万</td></tr><tr><td>趋势</td><td>较上月风险总数 +4 / -2，整体敞口持平</td></tr></table>' },
-  { id:'f-contract', kind:'file', title:'协议 / 合同', domain:'procurement', pg:'执行',
+  { id:'f-contract', kind:'file', title:'协议（采购合同）', domain:'procurement', pg:'执行',
     files:['协议'],
-    plain:'买卖双方的"法律契约":买什么、什么标准、多少钱、何时交、违约怎么办，白纸黑字签字盖章。',
+    plain:'买卖双方的"法律契约":买什么、什么标准、多少钱、何时交、违约怎么办，白纸黑字签字盖章。注意：这里专指实施采购与卖方签订的合同，与制定项目章程等输入里的"前期协议"（立项前已存在的合作/意向文件）不是同一个东西。',
     example:'与定制柜厂家签《加工承揽合同》:规格按图纸、总价 3.8 万、30 天交付、每延一天罚 200 元、质保 2 年。',
     official:'双方自愿达成的可强制执行协议，可为合同、协议、谅解备忘录、服务协议或其他方式；规定标的、价款、期限、权利义务与违约救济。',
     problem:'解决"合作没有法律保障、出问题扯皮"的问题:明确双方权责，为采购绩效监督与关闭提供依据。',
     sample:'<table class="def-sample-table"><tr><th>条款</th><th>内容示例</th></tr><tr><td>标的与规格</td><td>全屋定制柜，按图纸 D-07 及封样</td></tr><tr><td>合同价</td><td>3.8 万元（含税，固定单价）</td></tr><tr><td>交付</td><td>签约后 30 日内送货安装完毕</td></tr><tr><td>验收与付款</td><td>验收合格后付 95%，留 5% 质保金</td></tr><tr><td>违约责任</td><td>每延误 1 日按合同价 0.5% 计违约金</td></tr><tr><td>质保</td><td>2 年，五金件 1 年</td></tr></table>' },
+  { id:'f-pre-agreement', kind:'file', title:'协议（前期协议）', domain:'integration', pg:'启动', noIndex:true,
+    files:['协议'],
+    plain:'项目还没正式立项之前，组织与外部各方已经签好的合作文件:框架协议、意向书、谅解备忘录（MOU）、保密协议、招标文件等。制定项目章程、收集需求等启动/规划输入的"协议"指的就是它——不是实施采购产出的那份采购合同。',
+    example:'公司决定承接某政务信息化项目前，已与客户签了《战略合作框架协议》和保密协议，还拿到了对方的招标文件——章程正是依据这些前期协议起草的；而项目启动后与外包开发商签的《开发合同》属于实施采购的输出，两者名字都叫"协议"，来源和用途完全不同。',
+    official:'项目启动前或项目早期，组织与外部干系人之间已存在的各类协议，包括合作协议、谅解备忘录、框架协议、保密协议、招标文件等；为制定项目章程、收集需求、制定进度计划、制定预算、识别风险等过程提供依据与约束。',
+    problem:'解决"项目缘起与既有外部承诺说不清"的问题:记录立项前已存在的外部合作、意向与约束条件，为授权立项和早期规划提供输入。',
+    sample:'<table class="def-sample-table"><tr><th>类型</th><th>签订时点</th><th>内容示例</th><th>对早期过程的作用</th></tr><tr><td>合作框架协议</td><td>立项前</td><td>双方共建智慧园区，各自投入与分工</td><td>制定项目章程:项目由来与授权依据</td></tr><tr><td>意向书 / MOU</td><td>立项前</td><td>客户意向采购 3 套业务系统，预算约 500 万</td><td>收集需求:需求来源与边界</td></tr><tr><td>招标文件</td><td>投标/立项阶段</td><td>技术规格书、评分办法、交付期要求</td><td>识别风险、制定预算:硬性约束</td></tr><tr><td>保密协议（NDA）</td><td>接触阶段</td><td>客户数据不得外泄，违者赔偿</td><td>规划干系人参与:沟通红线</td></tr></table>' },
   { id:'f-stakeholder-register', kind:'file', title:'干系人登记册', domain:'stakeholder', pg:'启动',
     files:['干系人登记册'],
     plain:'项目"关系户"花名册:每个人是谁、什么角色、关心什么、权力多大、现在支持还是反对，全部登记。',
@@ -878,13 +887,47 @@ const DEF_FILE_GROUPS = (() => {
 const DEF_FILE_INDEX = (() => {
   const map = {};
   // 仅收录文件类条目:过程 chips 点击跳转到对应文件定义；
-  // 未收录的文件名（如"可交付成果"）在页面上显示为不可点击的灰色 chip
+  // 未收录的文件名（如"可交付成果"）在页面上显示为不可点击的灰色 chip；
+  // noIndex 条目（如"协议（前期协议）"）不参与名称索引，由 DEF_NAME_CONTEXT 按场景路由
   DEF_ITEMS.forEach(item => {
-    if (item.kind !== 'file') return;
+    if (item.kind !== 'file' || item.noIndex) return;
     (item.files || []).forEach(name => { map[name] = item.id; });
   });
   return map;
 })();
+
+/* ── 同名不同义判别 ──
+   同一文件名在不同过程中可能指不同的东西，需按"使用场景（过程）"路由到不同定义条目。
+   目前唯一命中:「协议」
+   · 前期协议（f-pre-agreement）:启动/规划过程输入——立项前组织与外部方已存在的
+     合作/意向/招标文件（p1 制定项目章程、p9 收集需求、p18 制定进度计划、
+     p22 制定预算、p37 识别风险、p47 规划干系人参与）
+   · 采购合同（f-contract）:实施采购（p44）的输出，以及其后
+     监控/控制采购/收尾过程（p5、p32、p45、p7）的输入
+   resolveDefId(name, pid):带过程上下文查定义条目 id；无上下文时取默认条目。 */
+const DEF_NAME_CONTEXT = {
+  '协议': {
+    p1: 'f-pre-agreement', p9: 'f-pre-agreement', p18: 'f-pre-agreement',
+    p22: 'f-pre-agreement', p37: 'f-pre-agreement', p47: 'f-pre-agreement'
+  }
+};
+const DEF_NAME_DEFAULT = { '协议': 'f-contract' };
+
+function resolveDefId(name, pid) {
+  const ctx = DEF_NAME_CONTEXT[name];
+  if (ctx && pid && ctx[pid]) return ctx[pid];
+  if (DEF_NAME_DEFAULT[name]) return DEF_NAME_DEFAULT[name];
+  return (typeof DEF_FILE_INDEX !== 'undefined' && DEF_FILE_INDEX[name]) || null;
+}
+
+/* 某同名文件涉及的全部定义条目 id（用于"同名辨析"展示） */
+function sameNameDefIds(name) {
+  const ids = [];
+  const ctx = DEF_NAME_CONTEXT[name] || {};
+  Object.keys(ctx).forEach(pid => { if (ids.indexOf(ctx[pid]) < 0) ids.push(ctx[pid]); });
+  if (DEF_NAME_DEFAULT[name] && ids.indexOf(DEF_NAME_DEFAULT[name]) < 0) ids.push(DEF_NAME_DEFAULT[name]);
+  return ids;
+}
 
 
 /* ── 工具与技术速查字典 ──

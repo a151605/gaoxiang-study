@@ -324,12 +324,13 @@ function renderPanel() {
 
   const { groups, multi } = inputAnalysis(pid);
   const groupsHtml = groups.map(g => {
+    const notes = g.items.map(x => senseNote(x, pid)).filter(Boolean).join('；');
     if (g.src === null) {
       return `<div class="req-item ext">
         <span class="req-check">◇</span>
         <div class="req-main">
           <div class="req-outs">${g.items.join('、')}</div>
-          <div class="req-src">外部 / 通用输入（非更早过程的产出）</div>
+          <div class="req-src">外部 / 通用输入（非更早过程的产出）${notes ? ' · ' + notes : ''}</div>
         </div>
       </div>`;
     }
@@ -337,6 +338,7 @@ function renderPanel() {
       <span class="req-check" data-orig="→">→</span>
       <div class="req-main">
         <div class="req-outs">${g.items.join('、')}</div>
+        ${notes ? `<div class="req-src">${notes}</div>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -433,7 +435,7 @@ function ittoCardHtml(p) {
   const block = (cls, icon, label, list) => `
     <div class="itto-block ${cls}">
       <div class="label">${icon}${label}<span class="itto-num">${(list || []).length}</span></div>
-      <ul>${(list || []).map(x => ittoLiHtml(x)).join('')}</ul>
+      <ul>${(list || []).map(x => ittoLiHtml(x, p.id)).join('')}</ul>
     </div>`;
   return `<div class="itto-card">
     <div class="itto-head">
@@ -448,20 +450,32 @@ function ittoCardHtml(p) {
   </div>`;
 }
 
-/* ITTO 子条目：命中【十大管理定义】数据（文件或工具解释）时渲染为可点击条目 */
+/* ITTO 子条目：命中【十大管理定义】数据（文件或工具解释）时渲染为可点击条目；
+   同名不同义的文件（如"协议"）按所属过程 pid 路由到对应定义条目 */
 function escAttr(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function defResolvable(name) {
-  if (typeof DEF_FILE_INDEX !== 'undefined' && DEF_FILE_INDEX[name]) return true;
+function defResolvable(name, pid) {
+  if (typeof resolveDefId !== 'undefined' && resolveDefId(name, pid)) return true;
   if (typeof TOOL_LEGENDS !== 'undefined' && TOOL_LEGENDS[name]) return true;
   return false;
 }
-function ittoLiHtml(name) {
+function ittoLiHtml(name, pid) {
   const safe = escAttr(name);
-  return defResolvable(name)
-    ? `<li class="def-clickable" data-def="${safe}" title="点击查看定义速查">${safe}</li>`
+  const fid = (typeof resolveDefId !== 'undefined') ? resolveDefId(name, pid) : null;
+  const dit = (fid && typeof DEF_ITEMS !== 'undefined') ? DEF_ITEMS.find(i => i.id === fid) : null;
+  const tip = dit ? `点击查看定义速查 · 此处指「${dit.title}」` : '点击查看定义速查';
+  return defResolvable(name, pid)
+    ? `<li class="def-clickable" data-def="${safe}" data-pid="${pid || ''}" title="${escAttr(tip)}">${safe}</li>`
     : `<li>${safe}</li>`;
+}
+
+/* 同名不同义文件：返回"文件名＝实际所指"的标注（无歧义返回空串） */
+function senseNote(name, pid) {
+  if (typeof DEF_NAME_CONTEXT === 'undefined' || !DEF_NAME_CONTEXT[name]) return '';
+  if (typeof resolveDefId === 'undefined' || typeof DEF_ITEMS === 'undefined') return '';
+  const it = DEF_ITEMS.find(i => i.id === resolveDefId(name, pid));
+  return it ? `${name}＝${it.title}` : '';
 }
 
 /* ───────────────────────────────────────────────────
@@ -469,6 +483,7 @@ function ittoLiHtml(name) {
    弹出【十大管理定义】页面对应条目的右侧正文内容
    ─────────────────────────────────────────────────── */
 let popoverName = null;
+let popoverPid = null;
 
 /* 文件 / 过程条目正文（与 definitions.html renderEntry 同构，纵向堆叠） */
 function defEntryHtml(it) {
@@ -530,9 +545,9 @@ function defToolHtml(name) {
     <a class="dp-full" href="definitions.html#tool-${encodeURIComponent(name)}">在「十大管理定义」中查看完整内容 →</a>`;
 }
 
-/* 按名称查找并返回正文 HTML；未命中定义返回 null */
-function defLookupHtml(name) {
-  const fid = (typeof DEF_FILE_INDEX !== 'undefined') ? DEF_FILE_INDEX[name] : null;
+/* 按名称 + 过程场景查找并返回正文 HTML；未命中定义返回 null */
+function defLookupHtml(name, pid) {
+  const fid = (typeof resolveDefId !== 'undefined') ? resolveDefId(name, pid) : null;
   if (fid) {
     const it = DEF_ITEMS.find(i => i.id === fid);
     if (it) return defEntryHtml(it);
@@ -541,13 +556,14 @@ function defLookupHtml(name) {
   return null;
 }
 
-function openDefPopover(name) {
-  const html = defLookupHtml(name);
+function openDefPopover(name, pid) {
+  const html = defLookupHtml(name, pid);
   if (!html) return;
   const pop = document.getElementById('defPopover');
   pop.innerHTML = html;
   pop.hidden = false;
   popoverName = name;
+  popoverPid = pid || '';
   // 悬浮容器显示在右侧画布区域：水平居中偏左，加宽容器
   const bodyEl = document.querySelector('.flow-body');
   const area = document.querySelector('.flow-canvas-area');
@@ -560,9 +576,9 @@ function openDefPopover(name) {
   pop.style.width = w + 'px';
   pop.style.height = h + 'px';
   pop.scrollTop = 0;
-  // 标记当前打开的条目
+  // 标记当前打开的条目（同名不同义按场景区分）
   document.querySelectorAll('#flowPanel li.def-clickable').forEach(li =>
-    li.classList.toggle('dp-active', li.dataset.def === name));
+    li.classList.toggle('dp-active', li.dataset.def === name && (li.dataset.pid || '') === popoverPid));
 }
 
 function closeDefPopover() {
@@ -571,12 +587,13 @@ function closeDefPopover() {
   pop.hidden = true;
   pop.innerHTML = '';
   popoverName = null;
+  popoverPid = null;
   document.querySelectorAll('#flowPanel li.def-clickable.dp-active').forEach(li => li.classList.remove('dp-active'));
 }
 
-function toggleDefPopover(name) {
-  if (popoverName === name) closeDefPopover();
-  else openDefPopover(name);
+function toggleDefPopover(name, pid) {
+  if (popoverName === name && popoverPid === (pid || '')) closeDefPopover();
+  else openDefPopover(name, pid);
 }
 
 /* ───────────────────────────────────────────────────
@@ -857,7 +874,7 @@ function initFlow() {
   // ITTO 子条目点击 → 弹出定义速查悬浮容器（事件委托，面板重渲染后仍有效）
   document.getElementById('flowPanel').addEventListener('click', e => {
     const li = e.target.closest('li.def-clickable');
-    if (li) toggleDefPopover(li.dataset.def);
+    if (li) toggleDefPopover(li.dataset.def, li.dataset.pid);
   });
   document.getElementById('defPopover').addEventListener('click', e => {
     if (e.target.closest('.dp-close')) closeDefPopover();

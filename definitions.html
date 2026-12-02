@@ -376,6 +376,18 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
   .def-step-arrow { color: #cbd5e1; font-size: 12px; }
+  /* 同名辨析 */
+  .def-amb-group { margin-bottom: 10px; }
+  .def-amb-group:last-child { margin-bottom: 0; }
+  .def-amb-group > b { display: block; font-size: 13px; margin-bottom: 8px; color: #92400e; }
+  .def-amb-item {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 10px; margin-bottom: 6px;
+    border: 1px solid var(--border); border-radius: 8px; background: #fafbfc;
+  }
+  .def-amb-item.current { border-color: #f59e0b; background: #fffbeb; }
+  .def-amb-item > span { font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; }
+
   /* 文件的生产者 / 使用者 */
   .def-rel-row { margin-bottom: 8px; }
   .def-rel-row:last-child { margin-bottom: 0; }
@@ -650,9 +662,9 @@ function renderEntry(id) {
   const domainBadge = d ? badge(d.name, d.bg, d.color) : '';
   const pgBadge = it.pg ? badge(it.pg + '过程组', '#eef2ff', '#4338ca') : '';
 
-  // 过程条目的文件 chips：命中文件定义可点击跳转
+  // 过程条目的文件 chips：命中文件定义可点击跳转（同名不同义按当前过程场景路由）
   const fileChip = (name) => {
-    const fid = DEF_FILE_INDEX[name];
+    const fid = resolveDefId(name, it.kind === 'process' ? it.id : null);
     return fid
       ? `<button class="def-file-chip" data-jump="${fid}">📄 ${highlight(name)}</button>`
       : `<span class="def-file-chip no-def">${highlight(name)}</span>`;
@@ -708,19 +720,26 @@ function renderEntry(id) {
     }
   }
 
+  // 文件的生产者 / 使用者（同名不同义按过程场景过滤）
+  function fileUsage(entry) {
+    const alias = new Set(entry.files || []);
+    alias.add(entry.title);
+    return {
+      producers: PROCESSES.filter(pp => (pp.outputs || []).some(o => alias.has(o) && resolveDefId(o, pp.id) === entry.id)),
+      consumers: PROCESSES.filter(pp => (pp.inputs || []).some(i => alias.has(i) && resolveDefId(i, pp.id) === entry.id))
+    };
+  }
+
   // 文件条目：谁产出、谁使用（反向索引 data.js 的 outputs / inputs）
   let relBlock = '';
   if (it.kind === 'file') {
-    const alias = new Set(it.files || []);
-    alias.add(it.title);
     const procChip = pid => {
       const pi = itemMap[pid];
       const rank = (typeof CALL_RANK !== 'undefined' && CALL_RANK[pid] !== undefined)
         ? (CALL_RANK[pid] + 1) + '·' : '';
       return `<button class="def-file-chip" data-jump="${pid}">${rank}${highlight(pi ? pi.title : pid)}</button>`;
     };
-    const producers = PROCESSES.filter(pp => (pp.outputs || []).some(o => alias.has(o)));
-    const consumers = PROCESSES.filter(pp => (pp.inputs || []).some(i => alias.has(i)));
+    const { producers, consumers } = fileUsage(it);
     const row = (label, list) => list.length ? `<div class="def-rel-row">
       <div class="def-rel-label">${label}<span class="cnt">${list.length}</span></div>
       <div class="def-file-chips">${list.map(pp => procChip(pp.id)).join('')}</div>
@@ -729,6 +748,30 @@ function renderEntry(id) {
       <div class="block-title"><span class="ico" style="background:var(--c-scope-bg);">🔀</span>在全景流程中的位置</div>
       ${row('📤 由这些过程产出', producers)}
       ${row('📥 被这些过程作为输入使用', consumers)}
+    </div>`;
+  }
+
+  // 同名辨析：该文件名存在多个定义条目时，列出各条目的场景区分
+  let ambBlock = '';
+  if (it.kind === 'file') {
+    const groups = (it.files || []).filter(n => sameNameDefIds(n).length > 1).map(n => {
+      const ids = sameNameDefIds(n);
+      const items = ids.map(oid => {
+        const oit = itemMap[oid];
+        const u = fileUsage(oit);
+        const parts = [];
+        if (u.producers.length) parts.push('由 ' + u.producers.map(pp => pp.name).join('、') + ' 产出');
+        if (u.consumers.length) parts.push('作为 ' + u.consumers.map(pp => pp.name).join('、') + ' 的输入');
+        return `<div class="def-amb-item${oid === it.id ? ' current' : ''}">
+          <button class="def-file-chip" data-jump="${oid}">📄 ${esc(oit.title)}</button>
+          <span>${parts.join('；')}${oid === it.id ? '（当前条目）' : ''}</span>
+        </div>`;
+      }).join('');
+      return `<div class="def-amb-group"><b>「${esc(n)}」同名不同义，本库分 ${ids.length} 个条目：</b>${items}</div>`;
+    }).join('');
+    if (groups) ambBlock = `<div class="def-block tone-amber">
+      <div class="block-title"><span class="ico" style="background:#fef3c7;">⚠️</span>同名辨析</div>
+      ${groups}
     </div>`;
   }
 
@@ -771,6 +814,7 @@ function renderEntry(id) {
     ${stepsBlock}
     ${ittoBlock}
     ${filesBlock}
+    ${ambBlock}
     ${relBlock}
     ${sampleBlock}
   `;
